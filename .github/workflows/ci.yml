@@ -73,7 +73,7 @@ jobs:
         run: |
           curl -sf --max-time 90 -X POST localhost:8080/api/analyze -H 'content-type: application/json' \
             -d '{"url":"https://example.com/"}' | tee /tmp/r.json | jq '{verdict: .risk.verdict, ml, collected: (.collected.features | length)}'
-          jq -e '.collected.available == true and (.collected.features | length) == 25 and .ml.status == "training"' /tmp/r.json
+          jq -e '.collected.available == true and (.collected.features | length) > 25 and (.observations | length) >= 100 and .ml.status == "training"' /tmp/r.json
       - name: Limitation par IP non contournable via X-Forwarded-For falsifié
         run: |
           codes=""

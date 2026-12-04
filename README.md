@@ -1,144 +1,249 @@
 # bt-url
 
-Analyse d'URL (phishing / malware) par **Threat Intelligence**, avec une règle de décision simple :
-**un verdict MALICIOUS d'une source faisant autorité prime sur tout le reste.**
+[![CI](https://github.com/Tiemtore-dev/bt-url/actions/workflows/ci.yml/badge.svg)](https://github.com/Tiemtore-dev/bt-url/actions/workflows/ci.yml)
 
-> **Modèle ML : en cours d'entraînement.** Aucun modèle n'est livré avec ce dépôt ni utilisé pour l'instant.
-> Le verdict repose sur les sources de Threat Intelligence et sur des indices lexicaux. Le code d'intégration
-> du modèle est présent mais **désactivé par défaut** (voir [Modèle ML](#modèle-ml-en-cours-dentraînement)).
+**Un outil d’analyse et d’investigation d’URL, avec un verdict accompagné de ses éléments de preuve.**
 
-Extrait et durci à partir de la partie URL de [bt-knife](https://github.com/Tiemtore-dev/bt-knife) :
-aucun moteur Rust, aucune règle YARA/Sigma/Snort.
+bt-url croise les sources de Threat Intelligence avec la structure du lien, l’infrastructure de sa destination et le contenu HTML reçu. Il s’utilise en ligne de commande ou depuis une interface web en français, avec modes sombre et clair.
 
-## Utilisation locale
+Le principe de décision est explicite : **une détection malveillante d’une source faisant autorité prime sur les autres résultats**. Une absence de détection ne garantit jamais qu’un site est sûr.
 
-```bash
-pip install -e ".[dev]"      # Python >= 3.10
-cp .env.example .env         # clés API (toutes optionnelles)
+> **Statut du modèle ML : en cours d’entraînement.** Aucun modèle n’est livré ou activé par défaut. Le verdict actuel repose sur la Threat Intelligence et des heuristiques lexicales. Les observations DNS, TLS, HTTP et HTML sont exposées pour l’investigation ; elles ne constituent pas automatiquement des preuves de phishing.
 
-bt-url https://exemple.com/login            # sortie lisible
-bt-url https://exemple.com --json           # JSON complet
-bt-url --file urls.txt                      # lot
-```
+![Interface de bt-url en mode sombre](docs/previews/dark.png)
 
-Code de sortie : `0` CLEAN · `1` SUSPICIOUS · `2` HIGH_RISK / CONFIRMED_MALICIOUS · `3` UNKNOWN.
+[Voir le mode clair](docs/previews/light.png) · [Rapport d’analyse du projet](docs/REPORT.md) · [Sources et décisions techniques](docs/DECISIONS.md)
 
-## Règles de décision (`src/bt_url/scoring.py`)
+## Fonctionnalités
 
-| # | Règle |
-|---|---|
-| 1 | **TI autoritaire MALICIOUS** (URLhaus, PhishTank vérifié, Google Safe Browsing, ThreatFox confiance ≥ 50, VirusTotal ≥ 3 moteurs) → `CONFIRMED_MALICIOUS` (0,95 ; 1,0 si ≥ 2 sources). **Rien ne peut l'abaisser** : ni d'autres sources CLEAN, ni un éventuel modèle « bénin ». |
-| 2 | Source non autoritaire MALICIOUS (ex. OTX) → au moins `HIGH_RISK` ; tout SUSPICIOUS → au moins `SUSPICIOUS`. |
-| 3 | Sans TI positive, les heuristiques lexicales (typosquatting, IP, `@`, punycode…) et, plus tard, le modèle sont combinés (noisy-OR) et **plafonnés à 0,89** : seule la TI peut « confirmer ». |
-| 4 | **Un CLEAN ne diminue jamais le score** : une URL de phishing récente est souvent inconnue des bases. |
-| 5 | Aucune donnée exploitable → `UNKNOWN`, jamais `CLEAN` par défaut. Les sources en erreur sont ignorées. |
+- Jusqu’à **204 entrées descriptives** : URL, DNS, domaine, TLS, réseau, géolocalisation, HTTP, en-têtes, cookies et HTML statique.
+- Six intégrations TI : VirusTotal, Google Safe Browsing, URLhaus, ThreatFox, PhishTank et AlienVault OTX, activées selon les clés configurées.
+- Verdict explicable, détail par source, chaîne de redirections et signalement des collectes partielles.
+- Explorateur des caractéristiques : recherche par nom ou valeur, sélection d’une catégorie et filtre des valeurs effectivement obtenues.
+- Thèmes **sombre, clair et système**, préférence mémorisée, interface responsive et navigation au clavier.
+- API JSON, traitement d’un lot en CLI, copie et téléchargement du rapport.
+- Protection contre les accès aux réseaux privés, quotas, cache et regroupement des analyses simultanées identiques.
 
-Seuils : `≥ 0,90` MALICIOUS · `≥ 0,60` HIGH_RISK · `≥ 0,35` SUSPICIOUS.
+Le total de 204 inclut les 25 mesures historiques prévues pour le futur modèle. Certaines recouvrent des mesures de l’explorateur avec leur convention d’entraînement ; ce total n’est pas un nombre de signaux de risque indépendants. Le nombre de valeurs réellement obtenues varie selon la cible.
 
-## Sources
+## Démarrage rapide
 
-| Source | Clé (.env) | Autoritaire |
-|---|---|---|
-| VirusTotal | `VIRUSTOTAL_API_KEY` | oui, à partir de `VT_MIN_ENGINES` (3) moteurs |
-| Google Safe Browsing | `GOOGLE_SAFEBROWSING_API_KEY` | oui |
-| URLhaus / ThreatFox | `ABUSECH_API_KEY` (gratuite) | oui (ThreatFox : confiance ≥ 50) |
-| PhishTank | `PHISHTANK_API_KEY` | oui si vérifié et valide |
-| OTX AlienVault | `OTX_API_KEY` | non (indicatif ; domaines en liste blanche OTX ignorés) |
+### Prérequis
 
-**Sans aucune clé, aucune base de menaces n'est interrogée** (les données de la cible sont tout de même collectées) : le verdict est alors `UNKNOWN` (ou `SUSPICIOUS` sur indices lexicaux forts).
-
-## Service web (API + page)
+- Python **3.10 ou supérieur** ; vérification locale réalisée avec Python 3.12.
+- Un accès réseau pour la collecte et les fournisseurs tiers.
+- Des clés TI uniquement pour les sources que vous souhaitez activer. Sans clé, l’extraction reste disponible.
 
 ```bash
+git clone https://github.com/Tiemtore-dev/bt-url.git
+cd bt-url
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[api]"
-uvicorn bt_url.api.app:app_factory --factory --port 8000     # puis http://localhost:8000
+cp .env.example .env
 ```
 
-| Route | Rôle |
-|---|---|
-| `GET /` | Page web : verdict, raisons, sources, **données collectées sur la cible** (âge du domaine, DNS, TLS, RDAP, GeoIP…), certificat TLS, redirections, JSON complet |
-| `POST /api/analyze` `{"url": "..."}` | Analyse (JSON). Erreurs : `422` invalide · `429` + `Retry-After` · `503` occupé · `504` délai dépassé |
-| `GET /api/status` | Sources actives, statut du modèle (`training`), quota restant (aucun secret) |
-| `GET /health` | Sonde de vie |
+Sous Windows, activer l’environnement avec `.venv\Scripts\activate`.
 
-**Protection des quotas (aucun jeton requis pour les visiteurs)** :
-
-| Variable | Défaut | Effet |
-|---|---|---|
-| `BT_URL_RATE_PER_MIN` / `_PER_HOUR` | 3 / 20 | Analyses par adresse IP |
-| `BT_URL_GLOBAL_PER_MIN` | 4 | Plafond global (= quota gratuit VirusTotal) |
-| `BT_URL_DAILY_BUDGET` | 300 | Analyses « réelles » par jour (UTC) |
-| `BT_URL_CACHE_TTL` | 3600 s | Cache par URL canonique (60 s si résultat dégradé) |
-| `BT_URL_MAX_CONCURRENT` | 4 | Analyses simultanées |
-| `BT_URL_TRUST_PROXY` | false | `true` derrière un proxy : IP = dernière entrée de `X-Forwarded-For` |
-
-Un résultat en cache ne consomme aucun quota ; deux demandes identiques simultanées partagent une seule analyse.
-**Un seul worker uvicorn** : cache et limites sont en mémoire.
-
-Page : aucun script/style en ligne, CSP stricte (`default-src 'none'`), DOM construit via `textContent`
-(les données viennent de tiers).
-
-## Déploiement sur un VPS (Docker)
-
-Prérequis : Docker + plugin Compose sur le VPS, un nom de domaine dont l'enregistrement DNS (type A) pointe vers lui,
-ports 80 et 443 ouverts.
+### Ouvrir l’interface web
 
 ```bash
-git clone https://github.com/Tiemtore-dev/bt-url.git && cd bt-url
-cp .env.example .env && nano .env      # DOMAIN + clés API
-./deploy.sh                            # construit l'image sur place et démarre (équivaut à docker compose up -d --build)
+uvicorn bt_url.api.app:app_factory --factory --host 127.0.0.1 --port 8000
 ```
 
-Mise à jour : `git pull && ./deploy.sh`. Journaux : `docker compose logs -f app`.
+Ouvrir **[http://127.0.0.1:8000](http://127.0.0.1:8000)**, saisir une URL puis lancer l’analyse. Un nom sans protocole reçoit le préfixe `https://`.
 
-Le dépôt étant privé, le `git clone` demande des identifiants : utilisez un jeton GitHub (`git clone https://<jeton>@github.com/…`),
-`gh auth login`, ou une clé de déploiement SSH. Rendre le dépôt public supprime cette étape.
-
-- **Réglages non secrets** (limites de débit, cache, quotas…) : valeurs par défaut intégrées à l'image ; surchargeables
-  dans `.env`. **Les clés API ne sont jamais dans l'image** : seul `.env` (sur le VPS, ignoré par git) les contient.
-- `app` : image minimale, utilisateur non root, système de fichiers en lecture seule, capabilities retirées, 512 Mo max.
-  **Aucun port publié** : seul Caddy est exposé.
-- `caddy` : TLS Let's Encrypt automatique, corps de requête limité à 8 Ko, transmission de l'IP réelle du client
-  (utilisée par la limitation de débit).
-- Test local sans domaine : `DOMAIN=http://localhost` et `HTTP_PORT=8080` dans `.env`.
-- Derrière votre propre proxy : `docker build -t bt-url . && docker run -p 8000:8000 --env-file .env bt-url`. Ne mettez
-  `BT_URL_TRUST_PROXY=true` que si un proxy de confiance est **devant** le conteneur, sinon la limitation par IP peut
-  être contournée.
-
-## Données collectées (sans modèle)
-
-Indépendamment du modèle, chaque analyse d'un hôte **public** collecte et affiche : DNS (TTL, enregistrements A/AAAA/MX,
-IP), TLS (certificat, durée de validité), enregistrement du domaine via RDAP/WHOIS (âge, expiration, serveurs de noms),
-réseau (latence TCP, pays de l'IP via un service GeoIP tiers) et forme de l'URL — chacune avec sa signification.
-Désactivable : `BT_URL_COLLECT=false`. Les hôtes non publics ne sont jamais contactés.
-
-## Sécurité
-
-- **SSRF** : un hôte non public (loopback, privé, link-local, métadonnées cloud) n'est jamais contacté ; chaque
-  redirection est revalidée et le résolveur refuse ces adresses à la connexion.
-- **Aucun secret dans le dépôt ni dans l'image** : les clés viennent de `.env` (ignoré par git et par Docker).
-- Les erreurs internes ne sont jamais renvoyées au client (journalisées côté serveur uniquement).
-
-## Modèle ML (en cours d'entraînement)
-
-Un classifieur LightGBM est en cours d'entraînement. Il n'est **pas inclus** et **pas actif**. Les premiers essais ont
-montré des biais (par exemple, un score très surestimé quand l'hôte commence par `www.`, et une détection faible des
-URLs en adresse IP), d'où le choix de ne pas le mettre en production avant de l'avoir retravaillé.
-
-Le code d'intégration est conservé pour les tests : `pip install -e ".[ml]"` puis
-`BT_URL_ML_ENABLED=true BT_URL_MODEL_PATH=… BT_URL_MODEL_META=… BT_URL_MODEL_SHA256=…`. Le SHA256 est **obligatoire** :
-`joblib` exécute du pickle, le fichier est vérifié avant tout chargement. Il peut aussi être récupéré via
-`BT_URL_MODEL_URL` (HTTPS uniquement, vérifié avant installation).
-
-## Tests
+### Utiliser la ligne de commande
 
 ```bash
-python -m pytest        # 148 tests, hors réseau
+bt-url https://example.com/                  # résumé lisible
+bt-url https://example.com/ --json           # rapport JSON complet
+bt-url --file urls.txt --json               # une URL par ligne
+bt-url --help
 ```
+
+| Code de sortie | Verdict |
+| --- | --- |
+| `0` | `CLEAN` |
+| `1` | `SUSPICIOUS` |
+| `2` | `HIGH_RISK` ou `CONFIRMED_MALICIOUS` |
+| `3` | `UNKNOWN` |
+
+Pour un lot, le code le plus élevé est retourné. `UNKNOWN` est normal si aucune source TI ne répond, sans modèle et sans indices lexicaux suffisamment forts.
+
+## Caractéristiques extraites
+
+| Catégorie | Contenu |
+| --- | --- |
+| **Structure de l’URL** | Hôte ASCII et Unicode, domaine enregistrable et suffixe public via PSL, suffixe d’hébergement privé, IPv4/IPv6, port, longueurs, entropies, sous-domaines, chiffres, tirets et points ; paramètres vides/répétés, destinations imbriquées, encodage, extension de fichier, base64 et ressemblance à des marques. |
+| **DNS** | Valeurs A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, DNSKEY, DS et DMARC, avec TTL, nom interrogé et état de chaque requête ; texte SPF publié. |
+| **Domaine / RDAP** | Identifiant du registre, registrar, dates de création/expiration/modification, âge, durée restante, statuts, noms des serveurs DNS et déclaration de délégation DNSSEC. |
+| **TLS** | Validation du certificat, émetteur, sujet, dates et durée, version TLS, suite cryptographique, taille du chiffrement, série, SAN, empreinte SHA256 et IP de la session. |
+| **Réseau** | Adresse effectivement contactée, port, latence TCP, identifiant et plage RDAP du réseau, préfixe CIDR lorsqu’il est mesurable. |
+| **Géolocalisation et ASN** | Pays, région, ville et coordonnées estimés, continent, ASN, organisation et indication de proxy, selon les données de FreeIPAPI. |
+| **HTTP et redirections** | Statuts des réponses, parcours, dernière destination ayant répondu, refus/erreurs/boucles/plafond, passage HTTPS vers HTTP, serveur et technologie déclarés, type de contenu, taille annoncée, téléchargement et troncature de l’extrait. |
+| **En-têtes de sécurité** | HSTS, CSP et report-only, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, COOP, COEP, CORP et Access-Control-Allow-Origin. |
+| **Cookies** | Noms et attributs Secure, HttpOnly et SameSite ; compte des attributs absents. **Les valeurs des cookies ne sont pas conservées.** |
+| **HTML statique** | Titre, langue, description, générateur, robots, canonique, base et meta refresh ; formulaires, destinations externes ou HTTP, champs de mot de passe/masqués ; liens, scripts, iframes, images et contenu mixte. |
+
+Chaque entrée expose son nom, son libellé, sa valeur, sa catégorie, son unité, sa provenance, son explication et son état :
+
+| État | Signification |
+| --- | --- |
+| `observed` | Mesure obtenue ; zéro, `false` et liste vide sont des résultats possibles. |
+| `unavailable` | Valeur non obtenue ou non communiquée par le fournisseur. |
+| `not_applicable` | Mesure sans objet dans ce contexte, par exemple TLS pour une URL HTTP. |
+
+Les dates RDAP, les politiques publiées, les en-têtes et les technologies déclarées sont des observations. Leur présence ne démontre ni la sûreté ni la compromission d’un site.
+
+## Verdict et règles de décision
+
+| Priorité | Règle |
+| --- | --- |
+| **1. TI faisant autorité** | Un résultat `MALICIOUS` autoritaire impose `CONFIRMED_MALICIOUS` : score `0,95`, ou `1,0` si au moins deux sources le confirment. Ni les réponses `CLEAN` ni un éventuel modèle bénin ne l’abaissent. |
+| **2. Autres détections TI** | Une détection malveillante non autoritaire impose au minimum `HIGH_RISK`. Un signal `SUSPICIOUS` impose au minimum `SUSPICIOUS`. |
+| **3. Indices complémentaires** | Heuristiques lexicales et, s’il est explicitement configuré, modèle ML sont combinés. Sans confirmation TI, le score reste plafonné à `0,89`. Les heuristiques seules sont plafonnées à `0,5`. |
+| **4. Absence de détection** | Un résultat `CLEAN` d’une source ne diminue pas les autres signaux. Sans donnée de réputation ou de modèle exploitable et sans heuristiques suffisantes, le verdict reste `UNKNOWN`. |
+
+Seuils : `0,35` pour `SUSPICIOUS`, `0,60` pour `HIGH_RISK`, `0,90` pour le niveau malveillant. Le score est un indicateur de décision ; ce n’est pas une probabilité de menace validée sur un corpus.
+
+## Configuration
+
+Les paramètres sont lus dans l’environnement, dans le `.env` du répertoire courant ou dans `~/.bt-url.env`. Les variables d’environnement déjà définies restent prioritaires. Ne jamais versionner les clés API.
+
+### Sources de Threat Intelligence
+
+| Source | Variable | Quand la source fait autorité |
+| --- | --- | --- |
+| VirusTotal | `VIRUSTOTAL_API_KEY` | Au moins `VT_MIN_ENGINES` moteurs malveillants, soit 3 par défaut. |
+| Google Safe Browsing | `GOOGLE_SAFEBROWSING_API_KEY` | Correspondance avec une menace. |
+| URLhaus | `ABUSECH_API_KEY` | URL listée avec des informations de menace. |
+| ThreatFox | `ABUSECH_API_KEY` | IOC exact et confiance d’au moins 50. |
+| PhishTank | `PHISHTANK_API_KEY` | Phishing vérifié et toujours valide. |
+| AlienVault OTX | `OTX_API_KEY` | Source indicative, jamais autoritaire. Les domaines en liste blanche OTX sont traités séparément. |
+
+**Sans clé, aucune source TI n’est interrogée.** La collecte DNS, RDAP, TLS, HTTP et GeoIP reste utilisable, mais elle ne remplace pas une réputation de menace.
+
+### Collecte et protection des quotas
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `BT_URL_COLLECT` | `true` | Active la collecte enrichie. Les indices lexicaux restent disponibles si elle est désactivée. |
+| `BT_URL_RATE_PER_MIN` | `3` | Analyses par minute et par adresse cliente. |
+| `BT_URL_RATE_PER_HOUR` | `20` | Analyses par heure et par adresse cliente. |
+| `BT_URL_GLOBAL_PER_MIN` | `4` | Plafond global d’analyses pour limiter la consommation des fournisseurs. |
+| `BT_URL_DAILY_BUDGET` | `300` | Budget quotidien d’analyses, réinitialisé à minuit UTC. |
+| `BT_URL_CACHE_TTL` | `3600` | Durée du cache en secondes. |
+| `BT_URL_CACHE_TTL_DEGRADED` | `60` | Cache court des résultats indéterminés ou avec erreur TI. |
+| `BT_URL_MAX_CONCURRENT` | `4` | Nombre maximal d’analyses simultanées. |
+| `BT_URL_ANALYSIS_TIMEOUT` | `75` | Délai de réponse maximal de l’API, en secondes. |
+| `BT_URL_TRUST_PROXY` | `false` | Utilise l’IP transmise par un reverse proxy de confiance. |
+
+Une réponse en cache ne consomme pas de quota. Les requêtes simultanées pour la même URL partagent la même analyse. **Un seul worker uvicorn est nécessaire**, car le cache et les compteurs sont en mémoire. Les limites portent sur les analyses ; une source peut effectuer plusieurs requêtes et applique aussi sa propre limite locale.
+
+`BT_URL_COLLECT=false` coupe la collecte enrichie. Le suivi des redirections et la sonde TLS de synthèse conservent leur fonctionnement indépendant prévu par l’analyseur.
+
+## API HTTP
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com/"}'
+```
+
+| Méthode et route | Réponse |
+| --- | --- |
+| `GET /` | Interface web. |
+| `POST /api/analyze` | Rapport pour une URL HTTP(S), 2 048 caractères maximum. |
+| `GET /api/status` | Sources configurées, état du modèle, limites et quota quotidien ; aucun secret. |
+| `GET /api/openapi.json` | Schéma OpenAPI de l’API. |
+| `GET /health` | Sonde de disponibilité du service. |
+
+Le rapport contient `meta`, `target`, `risk`, `sources`, `url_features`, `collected`, `observations`, `ml`, ainsi que `ssl` et `redirects` lorsque ces mesures sont effectuées. L’API ajoute les informations `cache`. `observations` fournit la liste unifiée pour les interfaces et exports ; `collected.features` conserve les mesures collectées et les noms historiques.
+
+Les erreurs utilisent l’enveloppe `{"error":{"code":"…","message":"…"}}` : `422` pour une requête invalide, `429` pour une limite atteinte, `503` pour un service occupé et `504` pour un délai dépassé. Les réponses `429` et `503` incluent `Retry-After`.
+
+## Déploiement Docker sur un VPS
+
+Prérequis : Docker avec Compose, un domaine pointant vers le VPS et les ports 80/443 accessibles.
+
+```bash
+cp .env.example .env
+# Renseigner DOMAIN et, si souhaité, les clés TI dans .env.
+./deploy.sh
+```
+
+Le script construit l’image depuis les sources et démarre l’application avec Caddy. Caddy gère le HTTPS automatiquement. Le conteneur applicatif n’expose aucun port public : seul le reverse proxy est accessible.
+
+```bash
+docker compose ps
+docker compose logs -f app
+```
+
+Pour un essai local via Compose, définir `DOMAIN=http://localhost` et `HTTP_PORT=8080` dans `.env`.
+
+L’image utilise un utilisateur non root. Compose applique un système de fichiers en lecture seule, un répertoire temporaire en mémoire, des capacités réduites et des limites de ressources. Les clés API sont injectées à l’exécution, jamais intégrées à l’image. Activer `BT_URL_TRUST_PROXY` uniquement derrière un proxy de confiance ; la configuration Compose fournie le fait pour Caddy.
+
+## Sécurité et périmètre de collecte
+
+- **Accès réseau** : les adresses privées, loopback, link-local, réservées et multicast sont refusées. Les redirections sont revalidées. Le résolveur HTTP contrôle les adresses à la connexion ; les sondes TCP/TLS connectent une adresse numérique déjà vérifiée, tout en conservant le nom pour SNI.
+- **Contenu tiers** : aucun JavaScript cible n’est exécuté et aucun lien, formulaire ou sous-ressource n’est visité. L’interface insère les données comme texte et conserve une CSP stricte, sans script ni style en ligne.
+- **Ressources** : l’extrait HTML est limité à 256 Kio. Les corps compressés malgré `Accept-Encoding: identity` ne sont pas décompressés. Les délais, quotas et tailles de listes sont bornés.
+- **Données sensibles** : les valeurs de cookies sont supprimées ; la préférence de thème est la seule donnée persistée dans le navigateur. Le serveur conserve les rapports dans son cache en mémoire.
+
+L’URL saisie peut être transmise aux fournisseurs TI configurés et le site cible est contacté. **Éviter les liens contenant des mots de passe, jetons d’accès ou données personnelles.** RDAP et FreeIPAPI sont aussi sollicités pour les informations publiques du domaine et de l’IP.
+
+## Développement et vérifications
+
+### Tests Python
+
+```bash
+pip install -e ".[dev]"
+python -m pytest
+```
+
+État vérifié pour cette évolution : **169 tests réussis**, dont les régressions sur les données enrichies, les redirections internes, la lecture HTTP bornée et la compatibilité des entrées historiques. Les tests HTTP ouvrent seulement des sockets locales. Deux tests du modèle réel sont exclus par défaut, car aucun modèle n’est livré.
+
+### Vérification navigateur
+
+Le contrôle d’interface utilise Playwright et axe-core dans un dossier séparé des dépendances de production. Démarrer d’abord le serveur local.
+
+```bash
+npm install --prefix /tmp/bt-url-qa playwright axe-core
+/tmp/bt-url-qa/node_modules/.bin/playwright install chromium
+NODE_PATH=/tmp/bt-url-qa/node_modules node scripts/verify-ui.cjs \
+  http://127.0.0.1:8000 /tmp/bt-url-ui-results
+```
+
+La variable `BT_URL_QA_CHROME` permet d’utiliser un exécutable Chromium existant. Le script vérifie les thèmes à 320/375/768/1280 px, l’accessibilité automatique, les filtres, la persistance du thème, l’export et les états d’erreur. Il analyse réellement `example.com`, puis réutilise le cache ; ses scénarios de contenu hostile et de quota utilisent des réponses synthétiques identifiées dans le script.
+
+Les résultats, la couverture de lecture et les limites de vérification figurent dans [le rapport technique](docs/REPORT.md), [le registre initial](docs/COVERAGE.md) et [les preuves de vérification](docs/verification.json).
+
+## Modèle ML expérimental
+
+Le code d’intégration d’un classifieur LightGBM est conservé, mais **aucun modèle n’est téléchargé ou activé par défaut**. Les essais antérieurs ont révélé des biais, notamment sur `www.` ; l’ajout de caractéristiques ne constitue pas un réentraînement ou une validation de ce modèle.
+
+Pour tester volontairement un modèle de confiance :
+
+```bash
+pip install -e ".[ml]"
+```
+
+Configurer `BT_URL_ML_ENABLED=true`, `BT_URL_MODEL_PATH`, `BT_URL_MODEL_META` et `BT_URL_MODEL_SHA256`. Un téléchargement peut être configuré avec `BT_URL_MODEL_URL` en HTTPS. Le SHA256 attendu est vérifié **avant** tout chargement `joblib`, car ce format peut exécuter du code. Ne charger que des modèles dont la provenance et l’empreinte ont été vérifiées.
+
+Les 25 noms d’entrée historiques et leurs conventions lexicales sont conservés. Les nouvelles observations de l’explorateur ne deviennent pas automatiquement les variables d’un modèle validé.
 
 ## Limites connues
 
-- Sans clés API, aucune source n'est interrogée.
-- Le typosquatting compare le domaine enregistrable à une courte liste de marques.
-- Le suivi des redirections et les sondes TLS ne contactent que des hôtes publics, mais la vérification DNS puis la
-  connexion TLS ne sont pas atomiques (DNS-rebinding non couvert pour la sonde TLS).
+- Un verdict `CLEAN` ou un faible score ne garantit pas l’innocuité d’une URL, notamment pour une attaque récente. Les heuristiques n’ont pas fait l’objet d’une mesure de précision sur un corpus labellisé dans cette évolution.
+- L’analyse porte sur le HTML statique reçu, sans rendu JavaScript. Les comptes sont partiels si l’extrait est tronqué. Les listes sont limitées à 50 réponses par requête DNS, 50 cookies, 100 SAN, 30 formulaires/scripts/iframes détaillés et 50 domaines externes.
+- Les politiques SPF/DMARC et la publication DNSSEC sont observées, sans évaluation complète ni validation cryptographique de la chaîne DNSSEC. La présence d’un en-tête n’atteste pas de sa bonne configuration.
+- La géolocalisation et l’ASN dépendent du fournisseur et de ses quotas. Une IP peut être celle d’un CDN ou d’un relais ; le pays d’enregistrement RDAP est distinct de la localisation GeoIP.
+- Un registre RDAP indisponible laisse des champs manquants ; il n’y a pas de fallback vers une commande `whois`. La PSL est le snapshot embarqué de tldextract, mis à jour avec la dépendance. La liste de marques utilisée pour le typosquatting reste limitée.
+- Les dépendances historiques sont définies par plages de versions, sans verrou global. La CI prévoit Python 3.10/3.11/3.12 ; la dernière vérification locale a été effectuée sur 3.12. Docker, Safari, Firefox, les fournisseurs TI réels et le modèle réel n’ont pas tous été exécutés dans cet environnement ; le rapport détaille ces limites.
+
+## Origine et licence
+
+bt-url est extrait de la partie URL de [bt-knife](https://github.com/Tiemtore-dev/bt-knife). Ce dépôt ne contient pas de moteur Rust ni de règles YARA, Sigma ou Snort.
+
+Distribué sous [licence MIT](LICENSE).

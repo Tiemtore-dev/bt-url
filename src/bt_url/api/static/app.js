@@ -30,6 +30,8 @@ const SOURCE_VERDICTS = {
 const BOOL_FEATURES_UNIT = "bool";
 let lastJson = null;
 let countdownTimer = null;
+let busy = false;
+let features = [];
 
 function pill(map, key) {
   const [label, cls] = map[key] || [key, "v-unknown"];
@@ -37,8 +39,15 @@ function pill(map, key) {
 }
 
 function formatValue(f) {
+  if (f.status === "not_applicable") return "Non applicable";
   if (f.missing_suspected) return el("span", { class: "na", text: "Non disponible" });
-  if (f.unit === BOOL_FEATURES_UNIT) return f.value ? "Oui" : "Non";
+  if (f.unit === BOOL_FEATURES_UNIT || typeof f.value === "boolean") return f.value ? "Oui" : "Non";
+  if (Array.isArray(f.value)) {
+    if (!f.value.length) return "Aucun";
+    if (f.value.every(v => typeof v !== "object")) return f.value.join(" · ");
+    return el("pre", { text: JSON.stringify(f.value, null, 2) });
+  }
+  if (typeof f.value === "object" && f.value !== null) return el("pre", { text: JSON.stringify(f.value, null, 2) });
   if (f.value === null || f.value === undefined || f.value === "") return el("span", { class: "na", text: "—" });
   if (typeof f.value === "number") {
     const v = Number.isInteger(f.value) ? f.value : Math.round(f.value * 100) / 100;
@@ -62,7 +71,7 @@ function startCountdown(seconds) {
   let left = seconds;
   btn.disabled = true;
   const tick = () => {
-    if (left <= 0) { clearInterval(countdownTimer); btn.disabled = false; btn.textContent = "Analyser"; return; }
+    if (left <= 0) { clearInterval(countdownTimer); countdownTimer = null; btn.disabled = false; btn.textContent = "Analyser le lien ↗"; return; }
     btn.textContent = `Patientez ${left} s`;
     left -= 1;
   };
@@ -78,10 +87,11 @@ function renderVerdict(r) {
   badge.className = "badge " + cls;
   const pct = risk.score == null ? 0 : Math.round(risk.score * 100);
   const meter = $("score-meter");
+  meter.hidden = risk.score == null;
   meter.className = "meter " + cls;
   meter.setAttribute("aria-valuenow", String(pct));
   meter.setAttribute("aria-valuetext", risk.score == null ? "indéterminé" : `${pct} sur 100`);
-  $("score-fill").style.width = pct + "%";
+  meter.value = pct;
   $("score-text").textContent = risk.score == null
     ? "Indéterminé" : `${pct} / 100 — confiance ${Math.round(risk.confidence * 100)} %`;
   $("target").textContent = r.target.url;
@@ -140,44 +150,41 @@ function renderML(r) {
   if (ml.input_url && ml.input_url !== r.target.url) {
     summary.append(el("p", { class: "hint", text: `URL fournie au modèle : ${ml.input_url} (« www. » retiré : le modèle le surestime comme sous-domaine).` }));
   }
-  const bar = el("div", { class: "ml-bar", role: "img",
-    "aria-label": `Score ${Math.round(ml.score * 100)} %, seuil ${Math.round(ml.threshold * 100)} %` });
-  bar.append(el("div", { class: "ml-marker", style: { left: `${ml.score * 100}%` } }, el("span", { text: `score ${Math.round(ml.score * 100)} %` })));
-  const thr = el("div", { class: "ml-marker thr", style: { left: `${ml.threshold * 100}%`, opacity: "0.55" } }, el("span", { text: `seuil ${Math.round(ml.threshold * 100)} %` }));
-  bar.append(thr);
-  summary.append(bar);
 
 }
 
-function renderCollected(r) {
-  const feats = $("collected");
-  clear(feats);
-  const c = r.collected;
-  if (!c || !c.available) {
-    const why = { non_public: "hôte non public : aucune connexion effectuée", disabled: "collecte désactivée sur ce serveur",
-      failed: "la collecte a échoué" }[c && c.reason] || "indisponible";
-    feats.append(el("p", { class: "na", text: `Aucune donnée collectée (${why}).` }));
+function renderCollected() {
+  const container = $("collected");
+  clear(container);
+  const query = $("feature-search").value.trim().toLocaleLowerCase("fr");
+  const groupFilter = $("feature-group").value;
+  const availableOnly = $("available-only").checked;
+  const selected = features.filter(f => (!groupFilter || f.group === groupFilter)
+    && (!availableOnly || !f.missing_suspected)
+    && (!query || [f.label, f.name, f.description, f.source, JSON.stringify(f.value)].join(" ").toLocaleLowerCase("fr").includes(query)));
+  $("filtered-count").textContent = `${selected.length} / ${features.length} caractéristiques`;
+  if (!selected.length) {
+    container.append(el("p", { class: "na", text: "Aucune caractéristique ne correspond. Modifiez la recherche ou les filtres." }));
     return;
   }
-  feats.append(el("p", { class: "hint", text: `Collecte effectuée sur l'hôte ${c.host}.` }));
   const groups = new Map();
-  for (const f of c.features || []) {
-    if (!groups.has(f.group)) groups.set(f.group, []);
-    groups.get(f.group).push(f);
+  for (const feature of selected) {
+    if (!groups.has(feature.group)) groups.set(feature.group, []);
+    groups.get(feature.group).push(feature);
   }
-  let first = true;
   for (const [group, items] of groups) {
-    const rows = items.map((f) => el("tr", {},
-      el("th", { scope: "row", text: f.label }),
-      el("td", { class: "num" }, formatValue(f)),
-      el("td", { class: "desc", text: f.description })));
-    const det = el("details", { class: "group" }, el("summary", { text: `${group} (${items.length})` }),
-      el("div", { class: "table-wrap" }, el("table", {},
-        el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Donnée" }), el("th", { scope: "col", text: "Valeur" }), el("th", { scope: "col", text: "Signification" }))),
-        el("tbody", {}, rows))));
-    if (first) det.open = true;
-    first = false;
-    feats.append(det);
+    const det = el("details", { class: "group" }, el("summary", {},
+      el("span", { text: group }), el("span", { class: "caption", text: `${items.filter(f => !f.missing_suspected).length} / ${items.length} observées` })));
+    det.open = Boolean(query || groupFilter);
+    const list = el("dl", { class: "feature-list" });
+    for (const f of items) {
+      list.append(el("div", { class: "feature-row" },
+        el("dt", { class: "feature-name" }, f.label, el("small", { text: f.source || f.group })),
+        el("dd", { class: "feature-value" }, f.status === "not_applicable" ? "Non applicable" : formatValue(f)),
+        el("dd", { class: "feature-description", text: f.description })));
+    }
+    det.append(list);
+    container.append(det);
   }
 }
 
@@ -227,7 +234,17 @@ function renderNetwork(r) {
 
 function render(r) {
   lastJson = r;
-  renderVerdict(r); renderSources(r); renderML(r); renderCollected(r); renderUrlAnalysis(r); renderNetwork(r);
+  features = r.observations || r.collected?.features || [];
+  $("feature-search").value = ""; $("available-only").checked = false;
+  clear($("feature-group"));
+  $("feature-group").append(el("option", { value: "", text: "Toutes les catégories" }));
+  for (const group of new Set(features.map(f => f.group))) $("feature-group").append(el("option", { value: group, text: group }));
+  $("feature-count").textContent = features.length.toLocaleString("fr-FR");
+  $("observed-count").textContent = features.filter(f => !f.missing_suspected).length.toLocaleString("fr-FR");
+  $("source-count").textContent = r.sources.length;
+  $("duration").textContent = `${((r.meta.scan_duration_ms || 0) / 1000).toFixed(1)} s`;
+  renderVerdict(r); renderSources(r); renderML(r); renderCollected(); renderUrlAnalysis(r); renderNetwork(r);
+  $("welcome").hidden = true;
   $("raw").textContent = JSON.stringify(r, null, 2);
   $("error").hidden = true;
   $("result").hidden = false;
@@ -236,16 +253,23 @@ function render(r) {
 }
 
 async function analyze(url) {
-  $("loading").hidden = false; $("error").hidden = true; $("submit").disabled = true;
+  if (busy || countdownTimer) return;
+  busy = true;
+  $("loading").hidden = false; $("error").hidden = true; $("result").hidden = true;
+  $("welcome").hidden = true; $("submit").disabled = true; $("submit").textContent = "Analyse en cours…";
+  $("form").setAttribute("aria-busy", "true");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90000);
   try {
     const resp = await fetch("/api/analyze", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
+      signal: controller.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
     });
     let data = null;
     try { data = await resp.json(); } catch (_) { /* corps non JSON */ }
     if (!resp.ok) {
       const msg = (data && data.error && data.error.message)
         || (resp.status === 422 ? "URL invalide." : `Erreur ${resp.status}`);
+      if (resp.status === 422) { $("url").setAttribute("aria-invalid", "true"); $("field-error").textContent = msg; $("field-error").hidden = false; }
       showError(msg, resp.status === 429 || resp.status === 503 ? parseInt(resp.headers.get("Retry-After") || "0", 10) : 0);
       return;
     }
@@ -253,8 +277,10 @@ async function analyze(url) {
   } catch (_) {
     showError("Impossible de joindre le service. Vérifiez votre connexion.");
   } finally {
+    clearTimeout(timeout); busy = false;
+    $("form").removeAttribute("aria-busy");
     $("loading").hidden = true;
-    if (!countdownTimer || $("submit").textContent === "Analyser") $("submit").disabled = false;
+    if (!countdownTimer) { $("submit").disabled = false; $("submit").textContent = "Analyser le lien ↗"; }
   }
 }
 
@@ -262,9 +288,9 @@ async function loadStatus() {
   try {
     const s = await (await fetch("/api/status")).json();
     const q = s.quota;
-    $("status").textContent =
-      `${s.sources.length} source(s) de menaces · modèle ${{ training: "en cours d'entraînement", loaded: "chargé" }[s.ml] || "indisponible"} · ` +
-      `${s.limits.per_ip_per_minute} analyses/min par adresse · quota du jour : ${q.daily_remaining}/${q.daily_limit}`;
+    $("status").textContent = `${s.sources.length} source${s.sources.length > 1 ? "s" : ""} TI configurée${s.sources.length > 1 ? "s" : ""} · Modèle ${{ training: "en entraînement", loaded: "chargé" }[s.ml] || "indisponible"}`;
+    $("quota").textContent = `${q.daily_remaining} / ${q.daily_limit} analyses disponibles aujourd’hui · ${s.limits.per_ip_per_minute} / min`;
+
   } catch (_) {
     $("status").textContent = "État du service indisponible.";
   }
@@ -272,24 +298,38 @@ async function loadStatus() {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadStatus();
+  $("theme").value = document.documentElement.dataset.theme || "system";
+  $("theme").addEventListener("change", () => {
+    const theme = $("theme").value;
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("bt-url-theme", theme); } catch (_) { /* Choix appliqué pour la session. */ }
+  });
+  for (const id of ["feature-search", "feature-group", "available-only"]) $(id).addEventListener(id === "feature-search" ? "input" : "change", renderCollected);
   $("form").addEventListener("submit", (e) => {
     e.preventDefault();
     const url = $("url").value.trim();
-    if (url.length < 3) { showError("Saisissez une URL."); return; }
+    if (url.length < 3) {
+      $("field-error").textContent = "Saisissez une URL pour lancer l’analyse.";
+      $("field-error").hidden = false; $("url").setAttribute("aria-invalid", "true"); $("url").focus(); return;
+    }
+    $("url").removeAttribute("aria-invalid"); $("field-error").hidden = true;
     analyze(url).then(loadStatus);
   });
   for (const b of document.querySelectorAll("[data-example]")) {
     b.addEventListener("click", () => { $("url").value = b.dataset.example; $("url").focus(); });
   }
   $("copy-json").addEventListener("click", async (e) => {
-    try { await navigator.clipboard.writeText($("raw").textContent); e.target.textContent = "Copié ✓"; }
+    try { await navigator.clipboard.writeText($("raw").textContent); e.target.textContent = "Copié ✓"; $("announcer").textContent = "Réponse JSON copiée."; }
     catch (_) { e.target.textContent = "Copie impossible"; }
     setTimeout(() => (e.target.textContent = "Copier"), 1500);
   });
-  $("download-json").addEventListener("click", () => {
+  const download = () => {
     if (!lastJson) return;
     const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(lastJson, null, 2)], { type: "application/json" })),
       download: "bt-url-analyse.json" });
-    a.click(); URL.revokeObjectURL(a.href);
-  });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("download-json").addEventListener("click", download);
+  $("export-report").addEventListener("click", download);
 });

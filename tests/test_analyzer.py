@@ -133,6 +133,7 @@ async def test_collected_data_is_exposed_without_any_model(monkeypatch):
     assert by_name["domain_age_days"]["value"] == 9409 and not by_name["domain_age_days"]["missing_suspected"]
     assert by_name["ttl_MX"]["missing_suspected"] is True
     assert by_name["domain_age_days"]["label"] == "Âge du domaine"
+    assert len({f["name"] for f in r["observations"]}) == len(r["observations"])
 
 
 async def test_collection_is_not_attempted_for_private_hosts(monkeypatch):

@@ -4,120 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>bt-url — Analyse d'URL (phishing / malware)</title>
-  <meta name="description" content="Analysez une URL : Threat Intelligence et modèle d'apprentissage automatique, avec le détail de toutes les données collectées.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <title>bt-url — Analyse et investigation d’URL</title>
+  <meta name="description" content="Examinez une URL : réputation, domaine, DNS, certificat, réponse HTTP et contenu de la page. Un verdict accompagné de ses preuves.">
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#form">Aller au formulaire</a>
-
+  <a class="skip" href="#main">Aller au contenu</a>
   <header class="site-header">
-    <div class="wrap">
-      <h1>bt-url</h1>
-      <p class="tagline">Cette URL est-elle dangereuse ? Un verdict, et surtout <strong>les preuves</strong>.</p>
-      <p id="status" class="status" role="status">Chargement de l'état du service…</p>
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="bt-url, accueil"><span class="brand-mark" aria-hidden="true">↗</span> bt-url<span class="brand-caption">URL INTELLIGENCE</span></a>
+      <div class="theme-control"><label for="theme">Apparence</label><select id="theme" aria-label="Apparence"><option value="system">Système</option><option value="dark">Sombre</option><option value="light">Clair</option></select></div>
     </div>
   </header>
-
-  <main class="wrap" id="main">
+  <main class="wrap" id="main" tabindex="-1">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> ANALYSE & INVESTIGATION</p>
+      <h1 id="page-title">Une URL.<br>Tous les <span>indices.</span></h1>
+      <p class="tagline">Regardez au-delà du lien. Croisez sa réputation avec les données du domaine, du serveur et de la page.</p>
+    </section>
     <form id="form" class="card form" novalidate>
-      <label for="url">URL à analyser</label>
-      <div class="row">
-        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
-               spellcheck="false" maxlength="2048" required placeholder="https://exemple.com/connexion"
-               aria-describedby="hint">
-        <button id="submit" type="submit">Analyser</button>
+      <div class="section-heading"><label for="url">URL à examiner</label><span class="caption">HTTP / HTTPS</span></div>
+      <div class="row input-row"><span class="input-icon" aria-hidden="true">↗</span>
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" required placeholder="https://exemple.com/connexion" aria-describedby="hint field-error">
+        <button id="submit" type="submit">Analyser le lien <span aria-hidden="true">↗</span></button>
       </div>
-      <p id="hint" class="hint">
-        Le service interroge des bases de menaces tierces (VirusTotal, Google Safe Browsing, abuse.ch…) et
-        contacte le site cible (DNS, TLS) ainsi que des services publics (RDAP, GeoIP) pour collecter ses données. Ne saisissez pas d'URL contenant
-        des informations personnelles ou des jetons.
-      </p>
-      <div class="examples" aria-label="Exemples">
-        <span>Exemples :</span>
-        <button type="button" class="link" data-example="https://github.com">site légitime</button>
-        <button type="button" class="link" data-example="http://testsafebrowsing.appspot.com/s/malware.html">page de test Google (malware)</button>
-      </div>
+      <p id="field-error" class="field-error" hidden></p>
+      <div class="examples"><span>Essayer avec</span><button type="button" class="link" data-example="https://github.com">github.com <span aria-hidden="true">↗</span></button><button type="button" class="link" data-example="https://example.com">example.com <span aria-hidden="true">↗</span></button></div>
+      <p id="hint" class="hint privacy">L’URL est transmise aux sources de menaces configurées et le site est contacté. Évitez les liens contenant des jetons ou des données personnelles.</p>
     </form>
-
-    <div id="loading" class="card loading" hidden role="status">
-      <div class="spinner" aria-hidden="true"></div>
-      <p>Analyse en cours… (sources de menaces, DNS, TLS, modèle) — jusqu'à une minute.</p>
-    </div>
-
+    <div class="service-strip"><p id="status" role="status">Connexion au service…</p><span id="quota" class="caption"></span></div>
+    <div id="loading" class="card loading" hidden role="status"><div class="spinner" aria-hidden="true"></div><div><strong>Investigation en cours</strong><p class="hint">Consultation des sources, du DNS et de la page. Cela peut prendre une minute.</p></div></div>
     <div id="error" class="card error" hidden role="alert" tabindex="-1"></div>
-
+    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+      <div class="section-heading"><h2 id="welcome-title">Le lien, sous tous les angles</h2><span class="caption">DES DONNÉES AUX PREUVES</span></div>
+      <div class="overview-grid">
+        <article><span class="step">01 / RÉPUTATION</span><h3>Croiser les sources</h3><p>VirusTotal, Safe Browsing, URLhaus et les autres bases configurées. Chaque verdict garde sa provenance.</p></article>
+        <article><span class="step">02 / INFRASTRUCTURE</span><h3>Comprendre la destination</h3><p>Enregistrement du domaine, DNS, certificat TLS, réseau et géolocalisation de l’adresse IP.</p></article>
+        <article><span class="step">03 / CONTENU</span><h3>Examiner les détails</h3><p>Redirections, en-têtes, formulaires, scripts et encodage. Des observations expliquées, exportables en JSON.</p></article>
+      </div>
+      <p class="method-note">Le modèle ML est en cours d’entraînement. L’analyse actuelle s’appuie sur la Threat Intelligence et les indices de forme.</p>
+    </section>
     <section id="result" hidden aria-labelledby="result-title" tabindex="-1">
-      <h2 id="result-title" class="sr-only">Résultat de l'analyse</h2>
-
-      <article id="verdict" class="card verdict">
-        <div class="verdict-head">
-          <span id="verdict-badge" class="badge"></span>
-          <div class="score">
-            <div class="score-label">Score de risque</div>
-            <div id="score-meter" class="meter" role="meter" aria-valuemin="0" aria-valuemax="100">
-              <div id="score-fill" class="meter-fill"></div>
-            </div>
-            <div id="score-text" class="score-text"></div>
-          </div>
-        </div>
-        <p id="target" class="target"></p>
-        <h3>Pourquoi ce verdict ?</h3>
-        <ul id="reasons" class="reasons"></ul>
-        <p id="caveat" class="hint"></p>
-        <p id="cache-note" class="hint"></p>
-      </article>
-
-      <article class="card">
-        <h3>Sources de Threat Intelligence</h3>
-        <p class="hint">Une source <em>autoritaire</em> qui répond « malveillant » l'emporte sur tout le reste.</p>
-        <div class="table-wrap"><table id="sources">
-          <thead><tr><th scope="col">Source</th><th scope="col">Verdict</th><th scope="col">Détail</th><th scope="col">Temps</th></tr></thead>
-          <tbody></tbody>
-        </table></div>
-      </article>
-
-      <article class="card" id="collected-card">
-        <h3>Données collectées sur la cible</h3>
-        <p class="hint">Informations relevées en direct sur le site : DNS, certificat TLS, enregistrement du domaine
-          (RDAP/WHOIS), réseau, forme de l'URL. « Non disponible » signale une valeur vraisemblablement non obtenue
-          (serveur injoignable, RDAP ou GeoIP indisponible).</p>
+      <div class="section-heading report-heading"><div><p class="eyebrow">RAPPORT D’ANALYSE</p><h2 id="result-title">Les éléments à retenir</h2></div><button type="button" id="export-report" class="secondary">Exporter le JSON ↓</button></div>
+      <div class="metrics"><div><span>Caractéristiques</span><strong id="feature-count">—</strong></div><div><span>Valeurs observées</span><strong id="observed-count">—</strong></div><div><span>Sources TI interrogées</span><strong id="source-count">—</strong></div><div><span>Durée de l’analyse</span><strong id="duration">—</strong></div></div>
+      <div class="report-grid">
+        <article id="verdict" class="card verdict">
+          <p class="eyebrow">VERDICT & INDICES</p>
+          <div class="verdict-head"><span id="verdict-badge" class="badge"></span><div class="score"><label for="score-meter" class="score-label">Score de risque</label><meter id="score-meter" min="0" max="100" value="0"></meter><div id="score-text" class="score-text"></div></div></div>
+          <p id="target" class="target"></p><h3>Ce qui motive le verdict</h3><ul id="reasons" class="reasons"></ul><p id="caveat" class="hint"></p><p id="cache-note" class="hint"></p>
+        </article>
+        <article class="card sources-card"><p class="eyebrow">THREAT INTELLIGENCE</p><h3>La réputation du lien</h3><p class="hint">Une détection malveillante faisant autorité prime sur les autres signaux.</p><div class="table-wrap" role="region" aria-label="Résultats des sources de menaces" tabindex="0"><table id="sources"><thead><tr><th scope="col">Source</th><th scope="col">Verdict</th><th scope="col">Détail</th><th scope="col">Temps</th></tr></thead><tbody></tbody></table></div></article>
+      </div>
+      <article class="card evidence" id="collected-card">
+        <div class="section-heading"><div><p class="eyebrow">EXPLORATEUR DE DONNÉES</p><h3>Toutes les caractéristiques</h3></div><span id="filtered-count" class="caption" role="status"></span></div>
+        <p class="hint">Chaque valeur garde sa source et sa signification. « Indisponible » signifie que la mesure n’a pas pu être obtenue. Les comptes HTML portent sur un extrait statique de 256 Kio maximum.</p>
+        <div class="filters"><div class="search-field"><label for="feature-search">Rechercher une caractéristique</label><input type="search" id="feature-search" placeholder="Domaine, TLS, formulaires…" autocomplete="off"></div><div class="select-field"><label for="feature-group">Catégorie</label><select id="feature-group"><option value="">Toutes les catégories</option></select></div><label class="checkbox"><input type="checkbox" id="available-only"> Valeurs observées uniquement</label></div>
         <div id="collected"></div>
       </article>
-
-      <article class="card" id="ml-card">
-        <h3>Modèle d'apprentissage automatique <span class="pill v-unknown">en cours d'entraînement</span></h3>
-        <div id="ml-summary"></div>
-      </article>
-
-      <article class="card">
-        <h3>Analyse de la forme de l'URL</h3>
-        <dl id="url-analysis" class="kv"></dl>
-      </article>
-
-      <article class="card" id="net-card">
-        <h3>Certificat TLS et redirections</h3>
-        <dl id="net-analysis" class="kv"></dl>
-        <ol id="redirects" class="chain"></ol>
-      </article>
-
-      <article class="card">
-        <details>
-          <summary>Réponse JSON complète</summary>
-          <div class="row actions">
-            <button type="button" id="copy-json" class="secondary">Copier</button>
-            <button type="button" id="download-json" class="secondary">Télécharger</button>
-          </div>
-          <pre id="raw" tabindex="0"></pre>
-        </details>
-      </article>
+      <div class="technical-grid">
+        <article class="card"><details><summary>Structure et encodage de l’URL</summary><dl id="url-analysis" class="kv"></dl></details></article>
+        <article class="card" id="net-card"><details><summary>Certificat et parcours réseau</summary><dl id="net-analysis" class="kv"></dl><ol id="redirects" class="chain"></ol></details></article>
+      </div>
+      <article class="card" id="ml-card"><details><summary>État du modèle d’apprentissage</summary><div id="ml-summary"></div></details></article>
+      <article class="card"><details><summary>Réponse JSON complète</summary><div class="row actions"><button type="button" id="copy-json" class="secondary">Copier</button><button type="button" id="download-json" class="secondary">Télécharger</button></div><pre id="raw" tabindex="0" aria-label="Réponse JSON complète"></pre></details></article>
     </section>
+    <div id="announcer" class="sr-only" role="status"></div>
   </main>
-
-  <footer class="wrap site-footer">
-    <p>Un verdict « aucune menace » ne prouve pas qu'un site est sûr : les attaques récentes sont souvent inconnues des bases.
-       Projet <strong>bt-url</strong> — le modèle ML est en cours d'entraînement et n'est pas encore utilisé.</p>
-  </footer>
+  <footer class="wrap site-footer"><span class="footer-brand">bt-url <span aria-hidden="true">↗</span></span><p>L’absence de détection ne garantit pas qu’un site est sûr.<br>Un outil d’investigation pour prendre une décision éclairée.</p><a href="https://github.com/Tiemtore-dev/bt-url" rel="noreferrer">Code source ↗</a></footer>
 </body>
 </html>

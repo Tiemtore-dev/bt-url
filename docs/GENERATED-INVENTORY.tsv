@@ -1,0 +1,79 @@
+chemin	type	octets	sha256	couverture
+.git/HEAD	texte UTF-8	41	d34566f706b003f2265ac6d48029ed3e23583cbd84069ff9367aca984df69683	généré / métadonnée ; non audité sémantiquement
+.git/config	texte UTF-8	308	1e1b501e5ba76072ef56c61ecd65c5a93970ebe3acf63a5a0eb38fcf5b9a2454	généré / métadonnée ; non audité sémantiquement
+.git/description	texte UTF-8	73	85ab6c163d43a17ea9cf7788308bca1466f1b0a8d1cc92e26e9bf63da4062aee	généré / métadonnée ; non audité sémantiquement
+.git/hooks/applypatch-msg.sample	texte UTF-8	478	0223497a0b8b033aa58a3a521b8629869386cf7ab0e2f101963d328aa62193f7	généré / métadonnée ; non audité sémantiquement
+.git/hooks/commit-msg.sample	texte UTF-8	1972	efc1401b0e99d1ff51494d154d98b46c1e99059bcd8bf9f73cecde19fd3eb23b	généré / métadonnée ; non audité sémantiquement
+.git/hooks/fsmonitor-watchman.sample	texte UTF-8	4611	9159720099ad5595b8e66645cbfd47763c1e920f46e0b50ae75e642bbec57ef0	généré / métadonnée ; non audité sémantiquement
+.git/hooks/post-update.sample	texte UTF-8	189	81765af2daef323061dcbc5e61fc16481cb74b3bac9ad8a174b186523586f6c5	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-applypatch.sample	texte UTF-8	424	e15c5b469ea3e0a695bea6f2c82bcf8e62821074939ddd85b77e0007ff165475	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-commit.sample	texte UTF-8	1649	57185b7b9f05239d7ab52db045f5b89eb31348d7b2177eab214f5eb872e1971b	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-merge-commit.sample	texte UTF-8	416	d3825a70337940ebbd0a5c072984e13245920cdf8898bd225c8d27a6dfc9cb53	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-push.sample	texte UTF-8	1374	ecce9c7e04d3f5dd9d8ada81753dd1d549a9634b26770042b58dda00217d086a	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-rebase.sample	texte UTF-8	4898	4febce867790052338076f4e66cc47efb14879d18097d1d61c8261859eaaa7b3	généré / métadonnée ; non audité sémantiquement
+.git/hooks/pre-receive.sample	texte UTF-8	544	a4c3d2b9c7bb3fd8d1441c31bd4ee71a595d66b44fcf49ddb310252320169989	généré / métadonnée ; non audité sémantiquement
+.git/hooks/prepare-commit-msg.sample	texte UTF-8	1492	e9ddcaa4189fddd25ed97fc8c789eca7b6ca16390b2392ae3276f0c8e1aa4619	généré / métadonnée ; non audité sémantiquement
+.git/hooks/push-to-checkout.sample	texte UTF-8	2783	a53d0741798b287c6dd7afa64aee473f305e65d3f49463bb9d7408ec3b12bf5f	généré / métadonnée ; non audité sémantiquement
+.git/hooks/sendemail-validate.sample	texte UTF-8	2308	44ebfc923dc5466bc009602f0ecf067b9c65459abfe8868ddc49b78e6ced7a92	généré / métadonnée ; non audité sémantiquement
+.git/hooks/update.sample	texte UTF-8	3650	8d5f2fa83e103cf08b57eaa67521df9194f45cbdbcb37da52ad586097a14d106	généré / métadonnée ; non audité sémantiquement
+.git/index	binaire	4638	f8419fbc0f149f28d2181f925025fe654782064cc2896e75766062347fe6fc1e	généré / métadonnée ; non audité sémantiquement
+.git/info/exclude	texte UTF-8	240	6671fe83b7a07c8932ee89164d1f2793b2318058eb8b98dc5c06ee0a5a3b0ec1	généré / métadonnée ; non audité sémantiquement
+.git/logs/HEAD	texte UTF-8	396	1a265f16502aaa5bbde7360b2aeabc5215002e9bfd7b8acccc7cf2a0a7653dd0	généré / métadonnée ; non audité sémantiquement
+.git/logs/refs/heads/feat/rich-url-inspection	texte UTF-8	169	8a5105fe805ded56333002e7d847da2f15404a4094664355e8f54842740b15ab	généré / métadonnée ; non audité sémantiquement
+.git/logs/refs/heads/main	texte UTF-8	198	d2371fcb23baac6291f7654b027edbba9e6de654c2fdf77e03bbebe02315f8e3	généré / métadonnée ; non audité sémantiquement
+.git/logs/refs/remotes/origin/HEAD	texte UTF-8	198	d2371fcb23baac6291f7654b027edbba9e6de654c2fdf77e03bbebe02315f8e3	généré / métadonnée ; non audité sémantiquement
+.git/objects/pack/pack-745c8cb232ed12848bdfd1abaf47a58c57a0f5c6.idx	binaire	5160	7bad60993d72054f15267e00e11ab1e7f260cf544a37fdb65f005f944fbbecdd	généré / métadonnée ; non audité sémantiquement
+.git/objects/pack/pack-745c8cb232ed12848bdfd1abaf47a58c57a0f5c6.pack	binaire	84156	90fe2db4e6617689a4df161118d7e818c65991cc01ee20cbaae3d651e11dd36f	généré / métadonnée ; non audité sémantiquement
+.git/objects/pack/pack-745c8cb232ed12848bdfd1abaf47a58c57a0f5c6.rev	binaire	636	3c62ef12eee39dcc0e55610b3dfb0c59e0e9bd39ce5b275ca87345fbaf1e1cfa	généré / métadonnée ; non audité sémantiquement
+.git/packed-refs	texte UTF-8	112	8707e0481c05dd89e43d812861ffa4b53b97fedd93b3ec1a3a0e0afc6368d037	généré / métadonnée ; non audité sémantiquement
+.git/refs/heads/feat/rich-url-inspection	texte UTF-8	41	965d8838a1a8311a1129fdc089ec8b72dd785db8df48dae8336510c3feafda19	généré / métadonnée ; non audité sémantiquement
+.git/refs/heads/main	texte UTF-8	41	965d8838a1a8311a1129fdc089ec8b72dd785db8df48dae8336510c3feafda19	généré / métadonnée ; non audité sémantiquement
+.git/refs/remotes/origin/HEAD	texte UTF-8	30	2bb6a24aa0fc6c484100f5d51a29bbad841cd2c755f5d93faa204e5dbb4eb2b4	généré / métadonnée ; non audité sémantiquement
+.pytest_cache/.gitignore	texte UTF-8	37	3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd	généré / métadonnée ; non audité sémantiquement
+.pytest_cache/CACHEDIR.TAG	texte UTF-8	191	37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4	généré / métadonnée ; non audité sémantiquement
+.pytest_cache/README.md	texte UTF-8	302	73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad	généré / métadonnée ; non audité sémantiquement
+.pytest_cache/v/cache/lastfailed	texte UTF-8	2	44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a	généré / métadonnée ; non audité sémantiquement
+.pytest_cache/v/cache/nodeids	texte UTF-8	12617	62014fde4a5981b2901b654b746da4ddf230cf203cfdb5f24d1d5af9d68df19c	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/__init__.cpython-312.pyc	binaire	282	9cee97070efc5698b7df6dcad1ee3ba27f3d497154e99248796568e8c9c4727e	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/analyzer.cpython-312.pyc	binaire	13197	e35d656b534bed1e8fea27d7185197277a6859a152387a4c39b10812ff5349ef	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/config.cpython-312.pyc	binaire	5480	e2b1d3ed73ba5390ee661d6529bb69a8509aeca22799358cf0c2bfa3281a11e0	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/inspection.cpython-312.pyc	binaire	40955	876a85c7aa8b5bc5cf848cf48925a33eb2ff677b426b760de2db0e0fb6e7fbfb	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/lexical.cpython-312.pyc	binaire	15585	6e9663a2056c2468b8957c73cd85c2964f149f1a5840b2ba238e8e25078b5f69	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/models.cpython-312.pyc	binaire	1881	6f2ac95d23625b9ca89381099d80004e9c9708dfeba28801e7feaf292e974be7	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/netguard.cpython-312.pyc	binaire	12746	9e4e96345a99927ceb7f6a6b809dcf8f296aaea3f27e550f3dca9fc0f3c9c0be	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/observations.cpython-312.pyc	binaire	4034	f3e05f2d8341d1ccb1911c5e93381c53f464e84d57ec07fda177770119e8248e	généré / métadonnée ; non audité sémantiquement
+src/bt_url/__pycache__/scoring.cpython-312.pyc	binaire	8054	dd7fcfb5da25763d49e5c9b5ebeccd4d508cca954e1a3510663429b081ef01da	généré / métadonnée ; non audité sémantiquement
+src/bt_url/api/__pycache__/__init__.cpython-312.pyc	binaire	159	9c221d0bb2c787300e7d40eb38953f6274bf1b678393f1dcce3679a3cccc5dfb	généré / métadonnée ; non audité sémantiquement
+src/bt_url/api/__pycache__/app.cpython-312.pyc	binaire	10112	c15f03408fd7fdf48abe93da3359fe1ce702e8ccd322c5471c9a3faa7f7f1f03	généré / métadonnée ; non audité sémantiquement
+src/bt_url/api/__pycache__/limits.cpython-312.pyc	binaire	9075	942e4b6c5cf3ece32bbfb7cb794d8cf515f6268bef99eeebe0253e85d848b10e	généré / métadonnée ; non audité sémantiquement
+src/bt_url/api/__pycache__/service.cpython-312.pyc	binaire	8236	71bacdfd168d6889339f524dd86efd3bff0e9f6ec30f015991b3d2f9b618b618	généré / métadonnée ; non audité sémantiquement
+src/bt_url/api/__pycache__/settings.cpython-312.pyc	binaire	3391	54c25bb4af5d2aa1d273ca44d6e5ad9451552ca6b77b6053d9ac8899037f9dae	généré / métadonnée ; non audité sémantiquement
+src/bt_url/ml/__pycache__/__init__.cpython-312.pyc	binaire	158	f8ee3fd2bb8d05818a2e58327be68d91b26f6e5f40a8abacfbbab1daf133734f	généré / métadonnée ; non audité sémantiquement
+src/bt_url/ml/__pycache__/catalog.cpython-312.pyc	binaire	4746	0dfb6dba3a0fc388f125868ad0292162cd1f375061e32c4cbacb95f1c54f7728	généré / métadonnée ; non audité sémantiquement
+src/bt_url/ml/__pycache__/features.cpython-312.pyc	binaire	3032	1baba3ea4efff18aa12b4a571a123228ac89922938adb281f10c6217905520fc	généré / métadonnée ; non audité sémantiquement
+src/bt_url/ml/__pycache__/model.cpython-312.pyc	binaire	8769	55399ecfa34b672933de03b39b7ac47535108ea4250c310687872118ca4457b8	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/__init__.cpython-312.pyc	binaire	1893	5b65eef95c2018a9571bc0019a5d0daa74d462f24b8826b3439566677648252d	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/base.cpython-312.pyc	binaire	6868	83cea26691ed08f8c67005da74d2834f304f8dfba422918a4cef44afcf3b7140	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/otx.cpython-312.pyc	binaire	3023	5287f34770ba3d319898bb4083a4c6b590d7253fcdb78a6293c52e74f36e7c9e	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/phishtank.cpython-312.pyc	binaire	3145	325a6e26e40d4108c53f88c9cbeb99416a61653522269bcd5e0c00650d090f70	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/safebrowsing.cpython-312.pyc	binaire	2802	ba00399d7b541ea20de686ffd7c1ccc4072f11412a72cbfe353e5764a79b14cd	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/threatfox.cpython-312.pyc	binaire	3306	986c4792d4f83734e5be9f5378c59f4673f7a120f47e2d4f5ed194c53885c49f	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/urlhaus.cpython-312.pyc	binaire	2721	b7afe602c54ff46cdb7d42a7c6be1b0c49990ef39f6a69b712bc665489f90f62	généré / métadonnée ; non audité sémantiquement
+src/bt_url/sources/__pycache__/virustotal.cpython-312.pyc	binaire	5385	f9c5d30404e4520e659ad3c62f199560b626d5a144d1061b96fbad0e74216761	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/PKG-INFO	texte UTF-8	9287	9e2a575f1da095b00f92939f4d71e2771d5145770500e49722ad1f26977b1ce5	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/SOURCES.txt	texte UTF-8	1323	c048cfe608d9a6433fbedcb6ecfdf2f1a0d0470203d4f742c4908ce5cde5ba2b	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/dependency_links.txt	texte UTF-8	1	01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/entry_points.txt	texte UTF-8	43	c0ce03538d37b4d8f27a3f3f4b23ea4ca3c787bb70cfaf4599f446f9033f3f41	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/requires.txt	texte UTF-8	298	c46c4cd8d88b549034563ec18d48c954e9b740c55bfeb721b95814b2ddc70c20	généré / métadonnée ; non audité sémantiquement
+src/bt_url.egg-info/top_level.txt	texte UTF-8	7	62253d95d11360908c8b7cf21ea01a7b4794458b2e5e2ab2674aac6ee194b196	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/__init__.cpython-312.pyc	binaire	150	946242e28e1c55c050d46ad973066537a8d7fd569685ed768bbe9d4c576bfc14	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_analyzer.cpython-312-pytest-9.2.0.pyc	binaire	28662	6a268af63e5905c2da94b206543664fd551af57c973da3535b172ae18e0df5f1	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_api.cpython-312-pytest-9.2.0.pyc	binaire	54524	a6a446cd9e4fbd6413c1818ead2ba5693fb040cde0afd6f01245db93b5d27f5e	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_inspection.cpython-312-pytest-9.2.0.pyc	binaire	49188	fad3b72a865cf658694d2a78eccc1c1791c3c4598961c5706b8577184c22220b	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_lexical.cpython-312-pytest-9.2.0.pyc	binaire	19088	422d1d4e0037784622e9ba8e940fe7807ca1d7a58622f6e920a0a1638600d953	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_limits.cpython-312-pytest-9.2.0.pyc	binaire	21893	fc0bbfcd92af9ed7016d56a6372b03910d43b498329aef3b886e73569e36d5fa	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_ml_real.cpython-312-pytest-9.2.0.pyc	binaire	7199	5802a7cd5d8e706fffdba0697126450f6125f88f60b83f4e1ca01b85e6a5d58f	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_model_integrity.cpython-312-pytest-9.2.0.pyc	binaire	18667	892c00de9a546e4ea1a58e89c81e64a5b20d3a756f760ae5c6331f9a42754934	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_netguard.cpython-312-pytest-9.2.0.pyc	binaire	6753	753e94075a5113a708efcb86ad6b08d09cb5f81ece3d7b65816f69dd215f664c	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_scoring.cpython-312-pytest-9.2.0.pyc	binaire	17592	e4057c0c7587bd10c10b7319741ea76f519c748788643d06861e4fdc5e0070c6	généré / métadonnée ; non audité sémantiquement
+tests/__pycache__/test_sources.cpython-312-pytest-9.2.0.pyc	binaire	32418	734e004f047ec18c943721e9554308f3a332a92661cfb54a1ede0bc222942d08	généré / métadonnée ; non audité sémantiquement

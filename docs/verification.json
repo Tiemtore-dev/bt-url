@@ -1,0 +1,141 @@
+{
+  "date_utc": "2026-12-04T22:27:09.745505+00:00",
+  "python": {
+    "runtime": "3.12.9",
+    "passed": 169,
+    "deselected": 2,
+    "warnings": 2
+  },
+  "live_analysis": {
+    "url": "https://example.com/",
+    "verdict": "UNKNOWN",
+    "observations": 204,
+    "observed": 187,
+    "groups": {
+      "Structure de l’URL": 46,
+      "Domaine (RDAP/WHOIS)": 13,
+      "DNS": 42,
+      "TLS / disponibilité": 16,
+      "Réseau": 11,
+      "Forme de l'URL": 8,
+      "Géolocalisation et ASN": 11,
+      "HTTP et redirections": 15,
+      "En-têtes de sécurité": 11,
+      "Cookies": 5,
+      "Contenu HTML": 26
+    }
+  },
+  "browser": {
+    "engine": "Chromium (Brave)",
+    "playwright": "1.65.2",
+    "checks": [
+      {
+        "state": "home",
+        "colorScheme": "dark",
+        "width": 320,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "dark",
+        "width": 320,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "dark",
+        "width": 375,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "dark",
+        "width": 375,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "dark",
+        "width": 768,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "dark",
+        "width": 768,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "dark",
+        "width": 1280,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "dark",
+        "width": 1280,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "light",
+        "width": 320,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "light",
+        "width": 320,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "light",
+        "width": 375,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "light",
+        "width": 375,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "light",
+        "width": 768,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "light",
+        "width": 768,
+        "violations": []
+      },
+      {
+        "state": "home",
+        "colorScheme": "light",
+        "width": 1280,
+        "violations": []
+      },
+      {
+        "state": "report",
+        "colorScheme": "light",
+        "width": 1280,
+        "violations": []
+      }
+    ]
+  },
+  "dependency_audit": {
+    "inspected_dependencies": 61,
+    "known_vulnerabilities": 0,
+    "skipped_local_package": "bt-url"
+  },
+  "not_verified": [
+    "Docker daemon unavailable",
+    "Safari, Firefox, screen reader",
+    "Real threat intelligence API keys absent",
+    "Trained ML model absent"
+  ]
+}

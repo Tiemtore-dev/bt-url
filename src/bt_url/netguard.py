@@ -11,8 +11,7 @@ Protection SSRF : l'analyse d'une URL ne doit jamais atteindre le réseau intern
 import asyncio
 import ipaddress
 import socket
-from typing import Optional
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlsplit, urlunsplit
 
 import aiohttp
 from aiohttp.abc import AbstractResolver
@@ -23,7 +22,8 @@ REDIRECT_CODES = (301, 302, 303, 307, 308)
 
 def is_public_ip(ip: str) -> bool:
     try:
-        return ipaddress.ip_address(ip.split("%")[0]).is_global
+        address = ipaddress.ip_address(ip.split("%")[0])
+        return address.is_global and not address.is_multicast and not address.is_reserved
     except ValueError:
         return False
 
@@ -47,6 +47,22 @@ def host_is_public_sync(hostname: str) -> bool:
     except OSError:
         return False
     return bool(addrs) and all(is_public_ip(a) for a in addrs)
+
+
+def open_public_socket(hostname: str, port: int, timeout: float = 5):
+    """Résout une seule fois, refuse tout mélange privé/public et connecte l'IP numérique."""
+    infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    if not infos or any(not is_public_ip(info[4][0]) for info in infos):
+        raise OSError("Adresse non publique refusée")
+    family, kind, proto, _, address = infos[0]
+    sock = socket.socket(family, kind, proto)
+    try:
+        sock.settimeout(timeout)
+        sock.connect(address)
+        return sock
+    except BaseException:
+        sock.close()
+        raise
 
 
 async def host_is_public(hostname: str) -> bool:
@@ -76,6 +92,9 @@ def safe_session(timeout: float = 5) -> aiohttp.ClientSession:
     return aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=timeout),
         connector=aiohttp.TCPConnector(resolver=PublicOnlyResolver()),
+        cookie_jar=aiohttp.DummyCookieJar(),
+        auto_decompress=False,
+        headers={"Accept-Encoding": "identity", "User-Agent": "bt-url/0.1 (+URL inspection)"},
     )
 
 
@@ -86,30 +105,75 @@ async def follow_redirects(url: str, max_redirects: int = MAX_REDIRECTS,
 
     Returns: {"chain": [...], "final_url": str, "blocked": Optional[str], "error": Optional[str]}
     """
-    chain = [url]
-    current = url
-    blocked: Optional[str] = None
-    error: Optional[str] = None
+    data = await fetch_document(url, max_redirects=max_redirects, timeout=timeout, read_body=False)
+    return {k: data[k] for k in ("chain", "final_url", "blocked", "error")}
 
-    async with safe_session(timeout) as session:
-        for _ in range(max_redirects):
-            host = urlparse(current).hostname or ""
-            if not await host_is_public(host):
-                blocked = current
-                break
-            try:
-                async with session.get(current, allow_redirects=False) as resp:
-                    location = resp.headers.get("Location", "")
-                    if resp.status not in REDIRECT_CODES or not location:
-                        break
-                    nxt = urljoin(current, location)
-                    if urlparse(nxt).scheme not in ("http", "https"):
-                        break
-                    if nxt == current or nxt in chain:  # boucle
-                        break
-                    chain.append(nxt)
-                    current = nxt
-            except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as e:
-                error = f"{type(e).__name__}: {e}"
-                break
-    return {"chain": chain, "final_url": chain[-1], "blocked": blocked, "error": error}
+
+MAX_BODY_BYTES = 262_144
+
+
+async def fetch_document(url: str, max_redirects: int = MAX_REDIRECTS, timeout: float = 5,
+                         read_body: bool = True, body_types: tuple = ("text/html", "application/xhtml+xml")) -> dict:
+    """Une seule page, sans sous-ressource, cookies, authentification ou décompression."""
+    from bt_url.lexical import is_valid_url
+
+    out = {"chain": [url], "final_url": url, "blocked": None, "error": None,
+           "hops": [], "status": None, "headers": {}, "cookies": [], "body": b"",
+           "body_truncated": False, "body_skipped": None}
+
+    async def walk():
+        current = url
+        async with safe_session(timeout) as session:
+            for hop in range(max_redirects + 1):
+                if len(current) > 4096 or not is_valid_url(current):
+                    out["error"] = "invalid_redirect"
+                    break
+                host = urlparse(current).hostname or ""
+                if not await host_is_public(host):
+                    out["blocked"] = current
+                    break
+                parts = urlsplit(current)
+                request_url = urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[-1], fragment=""))
+                async with session.get(request_url, allow_redirects=False) as response:
+                    out["final_url"] = current
+                    out["status"] = response.status
+                    out["headers"] = {k.lower(): v[:4096] for k, v in response.headers.items()
+                                      if k.lower() != "set-cookie"}
+                    # Les valeurs de cookies peuvent contenir des sessions : conserver seulement leurs attributs.
+                    out["cookies"] = [{"name": name[:100], "secure": bool(cookie["secure"]),
+                                       "httponly": bool(cookie["httponly"]), "samesite": cookie["samesite"]}
+                                      for name, cookie in list(response.cookies.items())[:50]]
+                    out["hops"].append({"url": current, "status": response.status})
+                    location = response.headers.get("Location", "")
+                    if response.status in REDIRECT_CODES and location:
+                        nxt = urljoin(current, location)
+                        if nxt in out["chain"]:
+                            out["error"] = "redirect_loop"
+                            break
+                        if hop == max_redirects:
+                            out["error"] = "redirect_limit"
+                            break
+                        out["chain"].append(nxt)
+                        current = nxt
+                        continue
+                    content_type = response.headers.get("Content-Type", "").lower()
+                    if read_body and any(kind in content_type for kind in body_types):
+                        if response.headers.get("Content-Encoding", "identity").lower() not in ("", "identity"):
+                            out["body_skipped"] = "compressed_body"
+                            break
+                        chunks = bytearray()
+                        async for chunk in response.content.iter_chunked(16384):
+                            chunks.extend(chunk[:MAX_BODY_BYTES + 1 - len(chunks)])
+                            if len(chunks) > MAX_BODY_BYTES:
+                                out["body_truncated"] = True
+                                break
+                        out["body"] = bytes(chunks[:MAX_BODY_BYTES])
+                        out["charset"] = response.charset or "utf-8"
+                    else:
+                        out["body_skipped"] = "not_html" if read_body else "not_requested"
+                    break
+    try:
+        await asyncio.wait_for(walk(), timeout=min(20, timeout * (max_redirects + 1)))
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
+        out["error"] = "request_failed"
+    return out

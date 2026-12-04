@@ -51,6 +51,15 @@ def structural_score(url_features: dict, typosquatting: list, embedded_urls: int
     if url_features.get("uses_https") is False:
         pts += 0.05
         reasons.append("HTTP non chiffré")
+    if url_features.get("brand_in_subdomain"):
+        pts += 0.10
+        reasons.append("Marque citée dans un sous-domaine contrôlé par un autre domaine")
+    if url_features.get("double_encoded"):
+        pts += 0.05
+        reasons.append("Double encodage apparent dans l’URL")
+    if url_features.get("has_download_extension"):
+        pts += 0.05
+        reasons.append("Extension de fichier exécutable dans le chemin")
     return min(pts, 0.5), reasons
 
 

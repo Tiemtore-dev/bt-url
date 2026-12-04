@@ -1,8 +1,6 @@
 """Orchestrateur d'analyse d'URL."""
 
 import asyncio
-import socket
-import ssl
 import time
 from datetime import datetime, timezone
 from typing import Optional
@@ -11,32 +9,17 @@ from bt_url import __version__, lexical, netguard
 from bt_url.config import Settings, get_settings
 from bt_url.ml.catalog import describe_features
 from bt_url.models import VERDICT_SEVERITY, MLResult, SourceResult
+from bt_url.observations import lexical_observations, observation
 from bt_url.scoring import assess_risk, structural_score
 from bt_url.sources import get_enabled_sources
 from bt_url.sources.base import BaseSource
 
 
-def check_ssl(hostname: str, timeout: float = 5) -> dict:
+def check_ssl(hostname: str, timeout: float = 5, port: int = 443) -> dict:
     """Certificat TLS du serveur (vérification standard de la chaîne)."""
-    info = {"valid": False, "issuer": "", "subject": "", "not_after": "", "days_remaining": None}
-    try:
-        ctx = ssl.create_default_context()
-        with socket.create_connection((hostname, 443), timeout=timeout) as raw:
-            with ctx.wrap_socket(raw, server_hostname=hostname) as sock:
-                cert = sock.getpeercert()
-                info["protocol"] = sock.version()
-        info["valid"] = True
-        info["issuer"] = next((v for rdn in cert.get("issuer", ()) for k, v in rdn
-                               if k == "organizationName"), "")
-        info["subject"] = next((v for rdn in cert.get("subject", ()) for k, v in rdn
-                                if k == "commonName"), "")
-        info["not_after"] = cert.get("notAfter", "")
-        if info["not_after"]:
-            expires = ssl.cert_time_to_seconds(info["not_after"])
-            info["days_remaining"] = int((expires - time.time()) // 86400)
-    except Exception as e:
-        info["error"] = f"{type(e).__name__}: {e}"
-    return info
+    from bt_url.inspection import inspect_tls
+
+    return inspect_tls(hostname, port, timeout)
 
 
 def merge_source_results(batches: list[list[SourceResult]]) -> list[SourceResult]:
@@ -71,17 +54,17 @@ class URLAnalyzer:
         results = []
         for source, out in zip(self.sources, outs):
             if isinstance(out, Exception):
-                results.append(SourceResult(source.name, verdict="ERROR", error=str(out)))
+                results.append(SourceResult(source.name, verdict="ERROR", error="Erreur interne de la source."))
             elif out.verdict != "NOT_SUPPORTED":
                 results.append(out)
         return results
 
     @staticmethod
-    def _collect(url: str) -> dict:
+    def _collect(url: str, follow_redirects: bool = True) -> dict:
         """Données de la cible : DNS, TLS, RDAP/WHOIS, réseau/GeoIP, forme de l'URL (I/O bloquantes)."""
         from bt_url.ml.features import collect_all_features
 
-        return collect_all_features(url)
+        return collect_all_features(url) if follow_redirects else collect_all_features(url, follow_redirects=False)
 
     def _predict_ml(self, analyzed: str, collected: dict) -> Optional[MLResult]:
         loader = self._get_ml()
@@ -95,7 +78,7 @@ class URLAnalyzer:
     async def analyze(self, url: str, use_ml: bool = True, follow_redirects: bool = True) -> dict:
         started = time.time()
         original = lexical.normalize_url(url)
-        if not lexical.is_valid_url(original):
+        if len(original) > 2048 or not lexical.is_valid_url(original):
             raise ValueError(f"URL invalide (http/https attendu) : {url!r}")
 
         hostname = lexical.get_hostname(original)
@@ -113,12 +96,12 @@ class URLAnalyzer:
 
         # Raccourcisseur : on interroge la TI sur l'URL d'origine ET l'URL finale
         urls_to_check = [original]
-        if public and lexical.is_shortened_url(original):
+        if public and follow_redirects and lexical.is_shortened_url(original):
             resolved = await netguard.follow_redirects(original)
             final = resolved["final_url"]
             result["url_shortener"] = {"chain": resolved["chain"], "final_url": final,
                                        "blocked": resolved["blocked"]}
-            if final != original:
+            if final != original and not resolved["blocked"] and lexical.is_valid_url(final) and await netguard.host_is_public(lexical.get_hostname(final)):
                 urls_to_check.append(final)
                 analyzed = final
 
@@ -134,18 +117,15 @@ class URLAnalyzer:
         # TI en parallèle ; collecte des données de la cible dans un thread (I/O bloquantes)
         loop = asyncio.get_running_loop()
         target_public = public and await netguard.host_is_public(analyzed_host)
-        collect_task = (loop.run_in_executor(None, self._collect, analyzed)
+        collect_task = (loop.run_in_executor(None, self._collect, analyzed, follow_redirects)
                         if self.settings.collect_details and target_public else None)
-        ssl_task = (loop.run_in_executor(None, check_ssl, analyzed_host)
-                    if public and analyzed.startswith("https://") else None)
-        redirect_task = (netguard.follow_redirects(analyzed)
-                         if follow_redirects and public else None)
 
         batches = await asyncio.gather(*(self._query_sources(u) for u in urls_to_check))
         sources = merge_source_results(list(batches))
         result["sources"] = [
             {"name": s.source_name, "verdict": s.verdict, "authoritative": s.authoritative,
-             "detections": s.detections, "response_time_ms": s.response_time_ms, "error": s.error}
+             "detections": s.detections, "response_time_ms": s.response_time_ms, "error": s.error,
+             "score": s.score, "details": s.raw}
             for s in sources
         ]
 
@@ -153,21 +133,26 @@ class URLAnalyzer:
         if collect_task is not None:
             try:
                 collected = await collect_task
-            except Exception as e:
-                notes.append(f"Collecte des données en échec : {type(e).__name__}: {e}")
+            except Exception:
+                notes.append("Collecte des données en échec ; les autres résultats restent disponibles.")
         result["collected"] = (
             {"available": True, "url": analyzed, "host": analyzed_host,
              "features": describe_features(collected)} if collected else
             {"available": False, "reason": ("disabled" if not self.settings.collect_details
                                             else "non_public" if not target_public else "failed")})
+        result["observations"] = lexical_observations(features) + (result["collected"].get("features") or []) + [
+            observation("typosquatting_matches", "Domaines proches d’une marque", "Structure de l’URL", typo[:5], "Comparaison lexicale du domaine enregistrable à une liste de marques ; ce n’est pas une preuve."),
+            observation("base64_payloads", "Contenus base64 décodés", "Structure de l’URL", b64, "Décodage local uniquement ; les destinations ne sont pas visitées.")]
+        result["meta"]["observation_count"] = len(result["observations"])
+        result["meta"]["observed_count"] = sum(f["status"] == "observed" for f in result["observations"])
 
         ml: Optional[MLResult] = None
         ml_attempted = bool(use_ml and self.settings.ml_enabled and target_public)
         if ml_attempted:
             try:
                 ml = await loop.run_in_executor(None, self._predict_ml, analyzed, collected)
-            except Exception as e:
-                notes.append(f"ML en échec : {type(e).__name__}: {e}")
+            except Exception:
+                notes.append("Modèle ML indisponible pour cette analyse.")
         if ml:
             result["ml"] = {"enabled": True, "score": ml.score, "label": ml.label,
                             "confidence": ml.confidence, "threshold": ml.threshold,
@@ -176,10 +161,15 @@ class URLAnalyzer:
             result["ml"] = {"enabled": False, "status": "training"}
         else:
             result["ml"] = {"enabled": ml_attempted, "available": False}
-        if ssl_task is not None:
-            result["ssl"] = await ssl_task
-        if redirect_task is not None:
-            result["redirects"] = await redirect_task
+        if target_public and analyzed.startswith("https://"):
+            if collected.get("_tls") is not None:
+                result["ssl"] = collected["_tls"]
+            else:
+                from urllib.parse import urlsplit
+                port = urlsplit(analyzed).port or 443
+                result["ssl"] = await loop.run_in_executor(None, check_ssl, analyzed_host) if port == 443 else await loop.run_in_executor(None, check_ssl, analyzed_host, 5, port)
+        if follow_redirects and target_public:
+            result["redirects"] = collected.get("_redirects") or await netguard.follow_redirects(analyzed)
 
         heuristic, heuristic_reasons = structural_score(features, typo, embedded_urls)
         result["risk"] = assess_risk(sources, ml, heuristic, heuristic_reasons)

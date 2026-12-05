@@ -10,3 +10,7 @@ dist/
 *.pkl
 *.log
 .DS_Store
+rust/domain_matcher/target/
+*.so
+*.pyd
+*.dylib

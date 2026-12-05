@@ -21,6 +21,54 @@ jobs:
         run: python -m pytest -v
       - name: CLI
         run: bt-url --help
+      - name: Extension Rust chargée et variantes Google détectées
+        run: |
+          python -c "from bt_url import domain_matcher; from bt_url.domain_matching import compare_domain; assert domain_matcher.__file__.endswith('.so'); assert all(any(m['official_domain'] == 'google.com' and 'combosquat' in m['techniques'] for m in compare_domain(h)['matches']) for h in ['google-login.com', 'login-google.com'])"
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format Rust
+        run: cargo fmt --manifest-path rust/domain_matcher/Cargo.toml --check
+      - name: Tests du moteur Rust importé
+        run: cargo test --locked --manifest-path rust/domain_matcher/Cargo.toml
+      - name: Clippy
+        run: cargo clippy --locked --manifest-path rust/domain_matcher/Cargo.toml -- -D warnings
+
+  native-package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - name: Wheel depuis le sdist autonome
+        run: python -m build
+      - name: Installer le wheel natif
+        run: python -m pip install dist/*.whl
+      - name: Importer hors du dépôt et vérifier les détecteurs natifs
+        run: |
+          cd "$RUNNER_TEMP"
+          python - <<'PY'
+          from bt_url import domain_matcher
+          from bt_url.domain_matching import compare_domain
+          assert "site-packages" in domain_matcher.__file__
+          for host, reference, technique in [
+              ("google-login.com", "google.com", "combosquat"),
+              ("login-google.com", "google.com", "combosquat"),
+              ("xn--pypal-4ve.com", "paypal.com", "homoglyph"),
+              ("rnicrosoft.com", "microsoft.com", "homoglyph"),
+          ]:
+              result = compare_domain(host)
+              assert result["comparison_engine"] == "Rust domain_matcher"
+              assert any(m["official_domain"] == reference and technique in m["techniques"] for m in result["matches"]), host
+          assert compare_domain("login.google.com")["known_domain"] == "google.com"
+          PY
 
   docker:
     runs-on: ubuntu-latest

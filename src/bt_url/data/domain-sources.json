@@ -24,11 +24,52 @@
     "retrieved_at": "2026-12-04",
     "sha256": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
     "license": "UNICODE-LICENSE.txt",
-    "use": "Python domain_matching.py; local read only, no runtime network request"
+    "use": "Rust visual.rs include_str; no runtime network or external Unicode data file"
   },
   "bundled_sha256": {
     "brand_domains.json": "094af16a9b208e1e43d5ff2051fed73971dac1b811faeb2654ef790b0a0ce0f2",
-    "confusables.txt": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
     "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+  },
+  "rust_import": {
+    "source_commit": "1250a4d5b9f50b7562cfdd58aba8d9528d22f926",
+    "path": "rust/domain_matcher",
+    "source_sha256": {
+      "Cargo.toml": "eeec4a18f6e35860ba865c216b30e60f67a789a9aa6bbf3e2b0e2cc20cd0ad25",
+      "Cargo.lock": "eb386ade077baa5f7255077d3dafcc2297e725e174ca67d466423193deab2a0e",
+      "src/domains.rs": "563eef387cdbebe9aed7e7226c5fd09729fcb024f46525347570474d39f8e285",
+      "src/lib.rs": "a0646512d37f3c8badf6a437a489209252aeeaa016b1496069451d651e0d63aa",
+      "src/matcher.rs": "d8b6a61b128765c1f21780d1067a56da1e050bbfacf83ae2966f6cd322140668",
+      "src/python.rs": "39a6c7f8c2b2ede240a9ef151757ebcb3d6eae42b6926a326987b4e7411c919e",
+      "src/typosquat.rs": "33314f049dc6af45849b7a8f1e8e1f980829424c7358b8a09ed689c12d733152",
+      "src/visual.rs": "995e3bcb24a50f7c94388528448339b7b433ad616e06e9d754355e4a645f600b",
+      "data/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+      "data/confusables.txt": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
+      "data/manifest.json": "42e78d0e413f6bf0edd9170f28b80e3bf5a91ea88bae0f8962482cc708119e57"
+    },
+    "adjusted_files": [
+      "Cargo.toml",
+      "src/visual.rs",
+      "src/typosquat.rs",
+      "src/python.rs"
+    ],
+    "adjustments": [
+      "PSL tenant boundary for reference exemptions in Rust",
+      "Label-only deceptive subdomain rule from mail URL analyzer included in Rust",
+      "Expose exact reference name through existing PyO3 bindings",
+      "Disable release stripping to avoid the confirmed macOS LINKEDIT loader failure"
+    ],
+    "imported_sha256": {
+      "Cargo.toml": "fbfe0d4726d903bd7e6556bd38676639f6c1abdcb61ef334ef2bbf435ced6698",
+      "Cargo.lock": "eb386ade077baa5f7255077d3dafcc2297e725e174ca67d466423193deab2a0e",
+      "src/domains.rs": "563eef387cdbebe9aed7e7226c5fd09729fcb024f46525347570474d39f8e285",
+      "src/lib.rs": "a0646512d37f3c8badf6a437a489209252aeeaa016b1496069451d651e0d63aa",
+      "src/matcher.rs": "d8b6a61b128765c1f21780d1067a56da1e050bbfacf83ae2966f6cd322140668",
+      "src/python.rs": "f5f3626f5158923c678b277566357ed0067a1f4f32cb34a649357be595dded3f",
+      "src/typosquat.rs": "82c706cb8b32c75594d3ca13f872bc3570ef26256ff272dca3c56bc353818658",
+      "src/visual.rs": "bbabcf2f1e3098cc6e36ec7c9f73f8518775c3ae2c83477bd4bc4cdd858e6251",
+      "data/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+      "data/confusables.txt": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
+      "data/manifest.json": "42e78d0e413f6bf0edd9170f28b80e3bf5a91ea88bae0f8962482cc708119e57"
+    }
   }
 }

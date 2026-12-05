@@ -1,0 +1,23 @@
+[package]
+name = "domain_matcher"
+version = "0.1.0"
+edition = "2021"
+description = "Comparaison haute performance de domaines (Levenshtein, Jaro-Winkler)"
+
+[lib]
+name = "domain_matcher"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+# Activée automatiquement par maturin lors du build de l'extension Python.
+extension-module = ["dep:pyo3"]
+
+[dependencies]
+strsim = "0.11"
+unicode-normalization = "0.1.26"
+psl = "2.1"
+pyo3 = { version = "0.23", features = ["extension-module"], optional = true }
+
+# Évite le défaut LINKEDIT de rustc/LLVM sur les wheels macOS récents.
+[profile.release]
+strip = "none"

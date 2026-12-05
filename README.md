@@ -31,6 +31,7 @@ Le total de 206 inclut les 25 mesures historiques prévues pour le futur modèle
 ### Prérequis
 
 - Python **3.10 ou supérieur** ; vérification locale réalisée avec Python 3.12.
+- **Rust/Cargo 1.85+ et les outils de compilation de la plateforme** pour installer depuis les sources (toolchain locale vérifiée : 1.91.1). Voir [l'installation officielle de Rust](https://www.rust-lang.org/tools/install). Un wheel natif déjà construit ne nécessite pas de compilateur à l'exécution.
 - Un accès réseau pour la collecte et les fournisseurs tiers.
 - Des clés TI uniquement pour les sources que vous souhaitez activer. Sans clé, l’extraction reste disponible.
 
@@ -113,6 +114,13 @@ Les paramètres sont lus dans l’environnement, dans le `.env` du répertoire c
 
 ### Comparaison avec les domaines connus
 
+Le moteur est le **crate Rust `domain_matcher` importé de l'analyseur de mails**,
+visible dans [`rust/domain_matcher`](rust/domain_matcher). Ses modules de
+typosquatting, comparaison visuelle Unicode, distances Levenshtein/Jaro-Winkler,
+PSL et bindings PyO3 sont conservés. `pip install` compile automatiquement
+l'extension native `bt_url.domain_matcher`. Python prépare les entrées et
+présente les preuves calculées par Rust ; il n'y a pas de repli algorithmique Python.
+
 Chaque analyse compare localement le nom d'hôte à **5 114 domaines de référence** :
 les 5 111 références actives de l'analyseur de mails `Phishing` et trois anciennes
 références de bt-url conservées. Le catalogue et la table Unicode sont embarqués ;
@@ -120,12 +128,13 @@ ce contrôle fonctionne sans clé API, sans modèle et sans connexion au domaine
 
 Les règles détectent les fautes de frappe, inversions, répétitions, tirets,
 substitutions de voyelles ou d'un bit, associations comme `secure-paypal.com`,
+`google-login.com` et `login-google.com`,
 points omis, suffixes différents, marques placées dans un sous-domaine tiers et
 homographes Unicode/punycode (par exemple `xn--pypal-4ve.com`). Les vrais domaines
 du catalogue, y compris leurs variantes régionales et leurs sous-domaines, sont
 reconnus collectivement. Une plateforme d'hébergement ne couvre pas ses locataires.
 
-Le champ JSON `domain_comparison` expose le domaine comparé, le nombre de références,
+Le champ JSON `domain_comparison` expose `comparison_engine: "Rust domain_matcher"`, le domaine comparé, le nombre de références,
 `known_domain`, `detected` et au plus cinq `matches`. Chaque correspondance nomme
 le domaine officiel, les techniques détectées, la distance lorsqu'elle s'applique
 et les caractères ressemblants le cas échéant. `match_count` et `truncated`
@@ -146,7 +155,7 @@ snapshot, actualiser sa provenance et son empreinte dans `domain-sources.json`,
 puis relancer les tests, reconstruire et redémarrer l'application. Les exemples
 entreprise et les catalogues en réserve de `Phishing` ne sont pas importés.
 Les sources, décisions et vérifications figurent dans
-[la note d'intégration](docs/DOMAIN-COMPARISON.md).
+[la note d'intégration du moteur Rust](docs/RUST-DOMAIN-ENGINE.md).
 
 ### Sources de Threat Intelligence
 
@@ -239,7 +248,16 @@ pip install -e ".[dev]"
 python -m pytest
 ```
 
-État vérifié après intégration de la comparaison des domaines : **229 tests réussis**, dont 60 nouveaux cas sur la comparaison, les preuves, l'API et la CLI, en plus des régressions sur les données enrichies et la sécurité réseau. Les tests HTTP ouvrent seulement des sockets locales. Deux tests du modèle réel sont exclus par défaut, car aucun modèle n’est livré.
+État vérifié avec le moteur Rust : **241 tests Python et 36 tests Rust réussis**,
+dont les variantes Google, homographes, appels natifs, API et CLI. Les tests HTTP
+ouvrent seulement des sockets locales. Deux tests du modèle réel sont exclus
+par défaut, car aucun modèle n’est livré.
+
+```bash
+cargo test --locked --manifest-path rust/domain_matcher/Cargo.toml
+cargo fmt --manifest-path rust/domain_matcher/Cargo.toml --check
+cargo clippy --locked --manifest-path rust/domain_matcher/Cargo.toml -- -D warnings
+```
 
 ### Vérification navigateur
 
@@ -281,6 +299,10 @@ Les 25 noms d’entrée historiques et leurs conventions lexicales sont conserv�
 
 ## Origine et licence
 
-bt-url est extrait de la partie URL de [bt-knife](https://github.com/Tiemtore-dev/bt-knife). Ce dépôt ne contient pas de moteur Rust ni de règles YARA, Sigma ou Snort.
+bt-url est extrait de la partie URL de [bt-knife](https://github.com/Tiemtore-dev/bt-knife).
+Il intègre désormais le moteur Rust `domain_matcher` du projet `Phishing`, avec
+son catalogue de domaines et les données Unicode sous leur licence conservée.
+La provenance et les ajustements sont décrits dans
+[RUST-DOMAIN-ENGINE.md](docs/RUST-DOMAIN-ENGINE.md).
 
 Distribué sous [licence MIT](LICENSE).

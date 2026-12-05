@@ -1,6 +1,7 @@
 """Comportements transférés de Phishing et frontières propres à l'analyseur URL."""
 
 import hashlib
+import importlib.machinery
 import json
 
 import pytest
@@ -18,6 +19,10 @@ from bt_url.scoring import assess_risk, structural_score
 @pytest.mark.parametrize("host,reference,technique", [
     ("login.paypa1.com", "paypal.com", "homoglyph"),
     ("amazon-login.com", "amazon.com", "combosquat"),
+    ("google-login.com", "google.com", "combosquat"),
+    ("login-google.com", "google.com", "combosquat"),
+    ("googlelogin.com", "google.com", "combosquat"),
+    ("logingoogle.com", "google.com", "combosquat"),
     ("secure-paypal.com", "paypal.com", "combosquat"),
     ("login.amazon-login.co.uk", "amazon.com", "combosquat"),
     ("amaazon.com", "amazon.com", "repetition"),
@@ -41,10 +46,51 @@ from bt_url.scoring import assess_risk, structural_score
 ])
 def test_transferred_techniques(host, reference, technique):
     result = dm.compare_domain(host)
+    assert result["comparison_engine"] == "Rust domain_matcher"
     assert result["detected"] and result["known_domain"] is None
     match = next(m for m in result["matches"] if m["official_domain"] == reference)
     assert technique in match["techniques"]
     assert match["reference_source"] and match["legitimate_domain"] == reference
+    assert match["comparison_engine"] == "Rust domain_matcher"
+
+
+def test_real_native_extension_contains_all_imported_entry_points():
+    native = dm._engine
+    assert isinstance(native.__loader__, importlib.machinery.ExtensionFileLoader)
+    assert any(native.__file__.endswith(suffix) for suffix in importlib.machinery.EXTENSION_SUFFIXES)
+    assert native.__name__ == "bt_url.domain_matcher"
+    for entrypoint in ("check_all_typosquat", "match_visual_domain", "match_visual_display",
+                       "visual_key", "reference_domain", "is_reference_domain", "registrable_domain",
+                       "levenshtein_distance", "jaro_winkler_similarity", "find_similar_domains",
+                       "detect_bitsquat", "detect_combosquat", "detect_tld_squat", "detect_transposition",
+                       "detect_doppelganger", "detect_repetition", "detect_vowel_swap", "detect_hyphenation"):
+        assert callable(getattr(native, entrypoint))
+    assert native.levenshtein_distance("kitten", "sitting") == 3
+    assert native.jaro_winkler_similarity("microsoft", "microsft") > 0.9
+
+
+def test_adapter_uses_rust_for_typo_and_visual_matching(monkeypatch):
+    calls = []
+    typo = dm._engine.check_all_typosquat
+    visual = dm._engine.match_visual_domain
+    def check(*args):
+        calls.append("typo")
+        return typo(*args)
+    def compare(*args):
+        calls.append("visual")
+        return visual(*args)
+    monkeypatch.setattr(dm._engine, "check_all_typosquat", check)
+    monkeypatch.setattr(dm._engine, "match_visual_domain", compare)
+    assert dm.compare_domain("xn--pypal-4ve.com")["matches"][0]["official_domain"] == "paypal.com"
+    assert calls == ["typo", "visual"]
+
+
+def test_native_failure_is_not_hidden_by_python_fallback(monkeypatch):
+    def fail(*args):
+        raise RuntimeError("native engine unavailable")
+    monkeypatch.setattr(dm._engine, "check_all_typosquat", fail)
+    with pytest.raises(RuntimeError, match="native engine unavailable"):
+        dm.compare_domain("google-login.com")
 
 
 @pytest.mark.parametrize("host,reference", [
@@ -97,11 +143,9 @@ def test_matches_are_bounded_stable_and_not_double_counted():
 
 @pytest.fixture
 def small_catalog(monkeypatch):
-    dm._reference_index.cache_clear()
     monkeypatch.setattr(dm, "load_reference_domains", lambda: (
         "paypal.com", "google.com", "microsoft.com", "apple.com", "github.io", "amazonaws.com"))
     yield
-    dm._reference_index.cache_clear()
 
 
 @pytest.mark.parametrize("host", ["bücher.de", "пример.рф", "unrelated-website.xyz", "amazonian.test"])
@@ -164,7 +208,15 @@ async def test_real_analyzer_exposes_comparison_even_without_dns_or_collection(m
     assert any(item["name"] == "domain_comparison_count" for item in result["observations"])
 
 
-def test_http_endpoint_with_real_comparison_and_safe_known_domain(monkeypatch):
+@pytest.mark.parametrize("host,reference,technique", [
+    ("secure-paypal.com", "paypal.com", "combosquat"),
+    ("google-login.com", "google.com", "combosquat"),
+    ("login-google.com", "google.com", "combosquat"),
+    ("pyapal.com", "paypal.com", "transposition"),
+    ("xn--pypal-4ve.com", "paypal.com", "homoglyph"),
+    ("google.com.attacker.test", "google.com", "deceptive_subdomain"),
+])
+def test_http_endpoint_with_real_comparison_and_safe_known_domain(monkeypatch, host, reference, technique):
     from fastapi.testclient import TestClient
 
     async def nonpublic(host):
@@ -173,9 +225,11 @@ def test_http_endpoint_with_real_comparison_and_safe_known_domain(monkeypatch):
     analyzer = URLAnalyzer(Settings(collect_details=False, ml_enabled=False), sources=[])
     cfg = ApiSettings(rate_per_ip_minute=100, rate_per_ip_hour=100, rate_global_minute=100)
     with TestClient(create_app(analyzer, cfg, preload_ml=False)) as client:
-        imitation = client.post("/api/analyze", json={"url": "https://secure-paypal.com/"})
+        imitation = client.post("/api/analyze", json={"url": "https://" + host + "/"})
         assert imitation.status_code == 200
-        assert imitation.json()["domain_comparison"]["matches"][0]["official_domain"] == "paypal.com"
+        comparison = imitation.json()["domain_comparison"]
+        assert comparison["comparison_engine"] == "Rust domain_matcher"
+        assert any(m["official_domain"] == reference and technique in m["techniques"] for m in comparison["matches"])
         known = client.post("/api/analyze", json={"url": "https://login.amazon.fr/"})
         assert known.status_code == 200
         assert known.json()["domain_comparison"]["known_domain"] == "amazon.fr"

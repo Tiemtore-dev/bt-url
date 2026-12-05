@@ -1,0 +1,4 @@
+include rust/domain_matcher/Cargo.toml
+include rust/domain_matcher/Cargo.lock
+recursive-include rust/domain_matcher/src *.rs
+recursive-include rust/domain_matcher/data *.txt *.json

@@ -7,3 +7,7 @@ tests
 *.pkl
 *.egg-info
 .pytest_cache
+**/target
+**/*.so
+**/*.pyd
+**/*.dylib

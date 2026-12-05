@@ -34,6 +34,12 @@ const out = process.argv[3] || '/private/tmp/bt-url-domain-ui';
           await page.locator('#result').waitFor({ state: 'visible' });
           return result.json();
         }
+        for (const host of ['google-login.com', 'login-google.com']) {
+          const result = await scan('https://' + host + '/');
+          assert.equal(result.domain_comparison.comparison_engine, 'Rust domain_matcher');
+          assert(result.domain_comparison.matches.some(m => m.official_domain === 'google.com' && m.techniques.includes('combosquat')));
+          assert.match(await page.locator('#url-analysis').textContent(), /google\.com.*mot trompeur/);
+        }
         const combo = await scan('https://secure-paypal.com/');
         assert(combo.domain_comparison.matches.some(m => m.official_domain === 'paypal.com'));
         assert.match(await page.locator('#url-analysis').textContent(), /paypal\.com.*mot trompeur/);

@@ -1,4 +1,16 @@
-FROM python:3.12-slim
+FROM python:3.12-slim-trixie AS builder
+
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends cargo rustc gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY pyproject.toml MANIFEST.in README.md LICENSE ./
+COPY src ./src
+COPY rust ./rust
+RUN pip wheel --wheel-dir=/wheels ".[api]"
+
+FROM python:3.12-slim-trixie AS runtime
 
 LABEL org.opencontainers.image.source="https://github.com/Tiemtore-dev/bt-url" \
       org.opencontainers.image.title="bt-url" \
@@ -9,10 +21,10 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 RUN useradd --create-home --uid 10001 app
 
 WORKDIR /app
-COPY pyproject.toml README.md LICENSE ./
-COPY src ./src
-# Dépendances minimales : aiohttp, FastAPI, uvicorn. Le modèle ML (extra « ml ») n'est ni installé ni livré.
-RUN pip install ".[api]"
+COPY --from=builder /wheels /wheels
+# L'extension Rust est déjà compilée ; aucun compilateur dans l'image finale.
+RUN pip install --no-index --find-links=/wheels "bt-url[api]" \
+    && rm -rf /wheels
 
 USER app
 # Réglages non secrets embarqués dans l'image (surchargeables à l'exécution). Les CLÉS API ne sont

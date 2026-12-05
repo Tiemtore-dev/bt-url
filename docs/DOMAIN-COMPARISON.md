@@ -1,5 +1,10 @@
 # Comparaison avec les domaines connus — 5 décembre 2026
 
+> Note historique de l'adaptation Python publiée dans `f88e9cf`. Cette adaptation
+> est remplacée par l'import du moteur Rust natif. Voir
+> [l'intégration actuelle](RUST-DOMAIN-ENGINE.md) et les preuves actualisées dans
+> [domain-verification.json](domain-verification.json).
+
 ## Résultat attendu et choix avant implémentation
 
 Transférer la comparaison des URL de `Phishing` vers `bt-url` : catalogue actif,

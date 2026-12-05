@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=68.0", "wheel", "setuptools-rust==1.12.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -36,6 +36,15 @@ where = ["src"]
 [tool.setuptools.package-data]
 "bt_url" = ["data/*.json", "data/*.txt"]
 "bt_url.api" = ["static/*"]
+
+[[tool.setuptools-rust.ext-modules]]
+target = "bt_url.domain_matcher"
+path = "rust/domain_matcher/Cargo.toml"
+binding = "PyO3"
+features = ["extension-module"]
+cargo-manifest-args = ["--locked"]
+optional = false
+strip = "No"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

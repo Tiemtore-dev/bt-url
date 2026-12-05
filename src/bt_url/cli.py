@@ -25,6 +25,13 @@ def _print_human(r: dict) -> None:
     ml = r["ml"]
     if ml.get("label"):
         print(f"  ML : {ml['label']} ({ml['score']:.2f}, seuil {ml['threshold']:.2f})")
+    comparison = r.get("domain_comparison")
+    if comparison:
+        known = comparison["known_domain"]
+        status = f"domaine reconnu : {known}" if known else "aucun domaine de référence exact"
+        print(f"  Comparaison ({comparison['reference_count']} domaines) : {status}")
+        for match in comparison["matches"]:
+            print(f"   ~ {match['official_domain']} : {match['technique_label']}")
     for note in r.get("notes", []):
         print(f"  ! {note}")
 

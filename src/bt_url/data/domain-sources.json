@@ -1,0 +1,34 @@
+{
+  "imported_at": "2026-12-05",
+  "source_project": "Phishing",
+  "source_commit": "1250a4d5b9f50b7562cfdd58aba8d9528d22f926",
+  "catalog_path": "email_detector/config/brand_domains.yaml",
+  "catalog_sha256": "8b1dd86eb84465b2021d3bd3ac71f3758d4fdc3bc20950cf72c6e72b5fd93258",
+  "source_reference_count": 5111,
+  "retained_bt_url_references": [
+    "stackoverflow.com",
+    "hotmail.com",
+    "gmail.com"
+  ],
+  "reference_count": 5114,
+  "conversion": "YAML brands converted to a JSON array, insertion order preserved, duplicates removed; legacy bt-url references retained.",
+  "implementation_sources": [
+    "rust/domain_matcher/src/typosquat.rs",
+    "rust/domain_matcher/src/visual.rs",
+    "email_detector/modules/identity/brand_matching.py"
+  ],
+  "unicode": {
+    "source": "https://www.unicode.org/Public/security/latest/confusables.txt",
+    "version": "18.0.0",
+    "date_in_source": "2026-08-06",
+    "retrieved_at": "2026-12-04",
+    "sha256": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
+    "license": "UNICODE-LICENSE.txt",
+    "use": "Python domain_matching.py; local read only, no runtime network request"
+  },
+  "bundled_sha256": {
+    "brand_domains.json": "094af16a9b208e1e43d5ff2051fed73971dac1b811faeb2654ef790b0a0ce0f2",
+    "confusables.txt": "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
+    "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+  }
+}

@@ -34,6 +34,7 @@ bt-url = "bt_url.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"bt_url" = ["data/*.json", "data/*.txt"]
 "bt_url.api" = ["static/*"]
 
 [tool.pytest.ini_options]

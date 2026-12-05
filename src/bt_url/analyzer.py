@@ -7,6 +7,7 @@ from typing import Optional
 
 from bt_url import __version__, lexical, netguard
 from bt_url.config import Settings, get_settings
+from bt_url.domain_matching import compare_domain
 from bt_url.ml.catalog import describe_features
 from bt_url.models import VERDICT_SEVERITY, MLResult, SourceResult
 from bt_url.observations import lexical_observations, observation
@@ -107,11 +108,13 @@ class URLAnalyzer:
 
         analyzed_host = lexical.get_hostname(analyzed)
         features = lexical.extract_url_features(analyzed)
-        typo = lexical.check_typosquatting(analyzed_host)
+        comparison = compare_domain(analyzed_host)
+        typo = comparison["matches"]
         b64 = lexical.extract_base64_payloads(analyzed)
         embedded_urls = sum(1 for p in b64 if p["decoded"].lower().startswith(("http://", "https://")))
         result["url_features"] = features
         result["typosquatting"] = {"detected": bool(typo), "matches": typo[:5]}
+        result["domain_comparison"] = comparison
         result["embedded_base64"] = b64
 
         # TI en parallèle ; collecte des données de la cible dans un thread (I/O bloquantes)
@@ -141,7 +144,9 @@ class URLAnalyzer:
             {"available": False, "reason": ("disabled" if not self.settings.collect_details
                                             else "non_public" if not target_public else "failed")})
         result["observations"] = lexical_observations(features) + (result["collected"].get("features") or []) + [
-            observation("typosquatting_matches", "Domaines proches d’une marque", "Structure de l’URL", typo[:5], "Comparaison lexicale du domaine enregistrable à une liste de marques ; ce n’est pas une preuve."),
+            observation("typosquatting_matches", "Domaines proches d’une marque", "Comparaison des domaines", typo[:5], "Comparaison locale au catalogue : orthographe, variantes et caractères ressemblants ; ce n’est pas une preuve de menace.", source="Catalogue de domaines connus"),
+            observation("domain_comparison_known", "Domaine de référence reconnu", "Comparaison des domaines", comparison["known_domain"] or "Aucun", "Domaine exact ou sous-domaine réel d’une référence ; aucune garantie d’innocuité.", source="Catalogue de domaines connus"),
+            observation("domain_comparison_count", "Domaines de référence comparés", "Comparaison des domaines", comparison["reference_count"], "Références embarquées, issues du catalogue de l’analyseur de mails et des références historiques de bt-url.", source="Catalogue de domaines connus"),
             observation("base64_payloads", "Contenus base64 décodés", "Structure de l’URL", b64, "Décodage local uniquement ; les destinations ne sont pas visitées.")]
         result["meta"]["observation_count"] = len(result["observations"])
         result["meta"]["observed_count"] = sum(f["status"] == "observed" for f in result["observations"])

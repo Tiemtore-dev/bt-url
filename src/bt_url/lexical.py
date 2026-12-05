@@ -8,6 +8,8 @@ from urllib.parse import parse_qsl, unquote, urlparse, urlsplit, urlunsplit
 
 import tldextract
 
+from bt_url.domain_matching import compare_domain, deceptive_references, load_reference_domains
+
 _PSL = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True)
 _ICANN = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
 
@@ -31,14 +33,7 @@ URL_SHORTENERS = {
     "bl.ink", "lnkd.in", "amzn.to", "rb.gy",
 }
 
-LEGITIMATE_DOMAINS = [
-    "google.com", "facebook.com", "amazon.com", "apple.com", "microsoft.com",
-    "paypal.com", "netflix.com", "instagram.com", "twitter.com", "linkedin.com",
-    "yahoo.com", "dropbox.com", "github.com", "stackoverflow.com", "reddit.com",
-    "whatsapp.com", "telegram.org", "zoom.us", "slack.com", "discord.com",
-    "chase.com", "bankofamerica.com", "wellsfargo.com", "citibank.com",
-    "outlook.com", "hotmail.com", "gmail.com", "icloud.com",
-]
+LEGITIMATE_DOMAINS = load_reference_domains()
 
 SUSPICIOUS_KEYWORDS = [
     "login", "verify", "update", "secure", "account", "confirm",
@@ -139,19 +134,8 @@ def _registered_domain(hostname: str) -> str:
 
 
 def check_typosquatting(hostname: str, threshold: int = 2) -> list[dict]:
-    """
-    Domaines légitimes proches (distance de Levenshtein <= threshold) du domaine
-    enregistrable. Un domaine légitime lui-même (distance 0) n'est jamais signalé.
-    """
-    domain = _registered_domain(hostname.lower().strip())
-    if not domain or domain in LEGITIMATE_DOMAINS:
-        return []
-    matches = []
-    for legit in LEGITIMATE_DOMAINS:
-        dist = levenshtein(domain, legit)
-        if 0 < dist <= threshold:
-            matches.append({"legitimate_domain": legit, "distance": dist})
-    return sorted(matches, key=lambda m: m["distance"])
+    """Compatibilité historique ; preuves issues de la comparaison complète."""
+    return compare_domain(hostname, threshold)["matches"]
 
 
 def extract_url_features(url: str) -> dict:
@@ -204,7 +188,7 @@ def extract_url_features(url: str) -> dict:
         "redirect_parameter_names": sorted(set(names) & return_keys), "embedded_urls": nested,
         "file_extension": extension, "has_download_extension": extension in {"exe", "msi", "apk", "bat", "cmd", "scr", "ps1", "vbs", "js", "jar", "iso"},
         "is_shortened": is_shortened_url(url),
-        "brand_in_subdomain": [d for d in LEGITIMATE_DOMAINS if d in parts["subdomain"] and d != parts["registered_domain"]],
+        "brand_in_subdomain": deceptive_references(hostname),
     }
 
 

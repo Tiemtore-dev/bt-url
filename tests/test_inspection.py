@@ -17,7 +17,8 @@ def test_psl_handles_multilabel_and_private_suffixes():
     assert lexical.domain_parts("login.example.co.uk") == {"registered_domain": "example.co.uk", "suffix": "co.uk", "subdomain": "login", "is_private_suffix": False}
     assert lexical.domain_parts("attacker.github.io")["registered_domain"] == "attacker.github.io"
     assert lexical.domain_parts("attacker.github.io", private=False)["registered_domain"] == "github.io"
-    assert lexical.check_typosquatting("google.com.attacker.co.uk") == []
+    matches = lexical.check_typosquatting("google.com.attacker.co.uk")
+    assert any(m["legitimate_domain"] == "google.com" and "deceptive_subdomain" in m["techniques"] for m in matches)
 
 
 def test_extended_lexical_features_keep_blank_repeated_and_encoded_parameters():
@@ -86,7 +87,7 @@ async def test_private_analyzer_exposes_only_local_observations():
     result = await URLAnalyzer(Settings(collect_details=True, ml_enabled=False), sources=[]).analyze("https://127.0.0.1/login")
     assert result["risk"]["verdict"] == "UNKNOWN"
     assert result["meta"]["observation_count"] == len(result["observations"]) >= 40
-    assert all(item["group"] == "Structure de l’URL" for item in result["observations"])
+    assert all(item["group"] in {"Structure de l’URL", "Comparaison des domaines"} for item in result["observations"])
     assert len({item["name"] for item in result["observations"]}) == len(result["observations"])
 
 

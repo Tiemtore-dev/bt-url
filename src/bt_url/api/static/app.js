@@ -38,9 +38,21 @@ function pill(map, key) {
   return el("span", { class: "pill " + cls, text: label });
 }
 
+function formatDomainMatches(matches) {
+  if (!matches.length) return "Aucune ressemblance détectée";
+  return el("ul", {}, matches.map((m) => {
+    const details = [m.technique_label];
+    if (m.distance != null) details.push(`distance ${m.distance}`);
+    const description = details.filter(Boolean).join(", ");
+    const characters = (m.characters || []).map(c => `${c.character} (${c.codepoint}) → ${c.looks_like}`).join(", ");
+    return el("li", { text: `${m.legitimate_domain}${description ? ` — ${description}` : ""}${characters ? ` ; ${characters}` : ""}` });
+  }));
+}
+
 function formatValue(f) {
   if (f.status === "not_applicable") return "Non applicable";
   if (f.missing_suspected) return el("span", { class: "na", text: "Non disponible" });
+  if (f.name === "typosquatting_matches" && Array.isArray(f.value)) return formatDomainMatches(f.value);
   if (f.unit === BOOL_FEATURES_UNIT || typeof f.value === "boolean") return f.value ? "Oui" : "Non";
   if (Array.isArray(f.value)) {
     if (!f.value.length) return "Aucun";
@@ -196,8 +208,9 @@ function kv(dl, pairs) {
 function renderUrlAnalysis(r) {
   const f = r.url_features;
   const yn = (b) => (b ? "Oui" : "Non");
+  const comparison = r.domain_comparison;
   const typo = r.typosquatting.detected
-    ? r.typosquatting.matches.map((m) => `${m.legitimate_domain} (distance ${m.distance})`).join(", ") : "Aucun";
+    ? formatDomainMatches(r.typosquatting.matches) : "Aucune ressemblance détectée";
   const b64 = (r.embedded_base64 || []).map((p) => p.decoded).join(" ; ") || "Aucun";
   kv($("url-analysis"), [
     ["Hôte", r.target.hostname + (r.target.public ? "" : " (non public : aucune connexion effectuée)")],
@@ -206,7 +219,11 @@ function renderUrlAnalysis(r) {
     ["Longueur / profondeur / paramètres", `${f.url_length} car. / ${f.path_depth} niveaux / ${f.param_count} param.`],
     ["Entropie", String(f.entropy)],
     ["Mots-clés suspects", f.suspicious_keywords.join(", ") || "Aucun"],
-    ["Typosquatting", typo], ["Contenu base64 décodé", b64],
+    ["Domaine de référence reconnu", comparison?.known_domain || "Aucun"],
+    ["Catalogue comparé", comparison ? `${comparison.reference_count.toLocaleString("fr-FR")} domaines · ${comparison.decoded_hostname}` : "Non disponible"],
+    ["Ressemblances avec des domaines connus", typo],
+    ...(comparison?.truncated ? [["Autres correspondances", `${comparison.match_count} au total ; les 5 premières sont affichées.`]] : []),
+    ["Contenu base64 décodé", b64],
   ]);
 }
 

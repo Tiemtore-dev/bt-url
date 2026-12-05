@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-05",
+  "scope": "Integration of Phishing known-domain comparison into bt-url",
+  "python": "3.12.9",
+  "pytest": {
+    "command": "python -m pytest -q",
+    "passed": 229,
+    "deselected": 2,
+    "failed": 0,
+    "new_cases": 60
+  },
+  "syntax": {
+    "python_minimum_grammar": "3.10",
+    "files_checked": 29,
+    "javascript": "node --check passed for app.js and verify-domain-ui.cjs"
+  },
+  "source_parity": {
+    "source_commit": "1250a4d5b9f50b7562cfdd58aba8d9528d22f926",
+    "cases": 19,
+    "differences": 0,
+    "scope": "Reference domains and techniques on a fixed synthetic set, compared with the installed Rust extension"
+  },
+  "reference_count": 5114,
+  "ui": {
+    "browser": "158.0.8127.92",
+    "playwright": "1.65.2",
+    "checks": [
+      {
+        "colorScheme": "dark",
+        "width": 320,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "dark",
+        "width": 375,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "dark",
+        "width": 768,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "dark",
+        "width": 1280,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "light",
+        "width": 320,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "light",
+        "width": 375,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "light",
+        "width": 768,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "colorScheme": "light",
+        "width": 1280,
+        "passed": true,
+        "violations": []
+      }
+    ]
+  },
+  "ui_network": "Local real API and matching engine, synthetic non-public resolution, no external target connections",
+  "package": {
+    "sdist_and_wheel_build": "passed",
+    "backend": "setuptools 84.2.1",
+    "installed_outside_repo": "passed",
+    "runtime_files_equal_to_source": true,
+    "offline_unicode_and_regional_reference": "passed"
+  },
+  "security": {
+    "review": "targeted second pass",
+    "confirmed_remaining_findings": 0,
+    "corrected": [
+      "DOM-SEC-01",
+      "DOM-SEC-02"
+    ],
+    "negative_checks": [
+      "HTML injection is rendered as text",
+      "No socket opened by comparison",
+      "Hosting-platform ancestors do not exempt tenants",
+      "TI precedence unchanged"
+    ]
+  },
+  "limitations": [
+    "No labeled-corpus precision measurement or independent revalidation of every catalog entry",
+    "No Docker, live TI-provider or real ML-model execution for this change",
+    "Python 3.10/3.11 interpreters not run locally; grammar checked"
+  ],
+  "artifacts": {
+    "ui_checks": "/private/tmp/bt-url-domain-ui/checks.json",
+    "ui_screenshots": "/private/tmp/bt-url-domain-ui/",
+    "wheel": "/private/tmp/bt-url-domain-dist/bt_url-0.1.0-py3-none-any.whl"
+  }
+}

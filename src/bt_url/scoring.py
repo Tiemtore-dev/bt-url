@@ -32,7 +32,9 @@ def structural_score(url_features: dict, typosquatting: list, embedded_urls: int
     pts, reasons = 0.0, []
     if typosquatting:
         pts += 0.25
-        reasons.append(f"Typosquatting proche de {typosquatting[0]['legitimate_domain']}")
+        match = typosquatting[0]
+        detail = f" ({match['technique_label']})" if match.get("technique_label") else ""
+        reasons.append(f"Domaine similaire à {match['legitimate_domain']}{detail}")
     if url_features.get("has_ip_in_url"):
         pts += 0.15
         reasons.append("Hôte = adresse IP")
